@@ -63,6 +63,9 @@
       <div class="cards" id="stat-cards"></div>
       <div class="panel">
         <h3>⏰ 定时任务</h3>
+        <p class="muted" style="font-size:12.5px;margin:-6px 0 12px;line-height:1.8">
+          状态显示「停用 / 未排程」＝ 这个账号的定时开关是关的。去「👥 账号」页点「启用定时」，就会按设定的时间自动排程。
+        </p>
         <table id="schedule-table">
           <thead><tr><th>账号</th><th>时间</th><th>浮动</th><th>下次执行</th><th>状态</th></tr></thead>
           <tbody></tbody>
@@ -75,6 +78,12 @@
           <button class="btn warn" data-run="send">🚀 正式发送</button>
           <button class="btn" data-run="sync">🔄 仅同步好友</button>
         </div>
+        <p class="muted" style="font-size:12.5px;line-height:1.9;margin-top:12px">
+          🧪 <b>模拟演练</b>：走完整流程但<b>不真的发</b>，只在「运行日志」里写出「将向谁发送什么」，用来先确认一遍。<br>
+          🚀 <b>正式发送</b>：立刻真发。发什么取决于「⏰ 定时」页的<b>发送方式</b>——文字文案＝从文案池随机挑一条；续火花表情＝给每人发一个「续火花」火焰表情。<br>
+          🔄 <b>仅同步好友</b>：只刷新好友名单和火花天数，不发任何消息。<br>
+          （真正发消息的对象，是「💬 好友」页里<b>勾选</b>的好友，默认最多 20 人/次。）
+        </p>
       </div>
     </section>
 
