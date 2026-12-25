@@ -43,14 +43,25 @@ def next_run_at(account_id: str) -> datetime:
 
 
 def _account_job_body(account_id: str) -> None:
-    if not runtime.is_running():
-        runtime.run_once(account_id, mode="send")
-    else:
-        logger.warning("账号 %s 定时触发时已有任务在跑，跳过本轮", account_id)
+    try:
+        if not runtime.is_running():
+            runtime.run_once(account_id, mode="send")
+        else:
+            logger.warning("账号 %s 定时触发时已有任务在跑，跳过本轮", account_id)
+    finally:
+        # 这是「一次性」任务：触发后必须重新排下一天，否则只跑一次就没了
+        try:
+            acc = next((a for a in list_accounts() if a["id"] == account_id), None)
+            if acc and acc.get("enabled") and not acc.get("placeholder"):
+                _schedule_account(account_id)
+        except Exception as exc:
+            logger.warning("账号 %s 重新排程失败：%s", account_id, exc)
 
 
 def _schedule_account(account_id: str) -> None:
     when = next_run_at(account_id)
+    if when <= datetime.now():  # 兜底：绝不把任务排到过去（否则会被当成就地补跑）
+        when += timedelta(days=1)
     job = _scheduler.add_job(
         _account_job_body,
         DateTrigger(run_date=when),
