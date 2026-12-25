@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>火花管家 · 账号管理改版原型（3 个方案）</title>
+<style>
+:root{
+  --bg:#ffffff;--panel:#ffffff;--panel-soft:#f5f5f7;--panel-hover:#efeff2;
+  --border:rgba(0,0,0,.08);--border-strong:rgba(0,0,0,.18);
+  --text:#1d1d1f;--muted:#6e6e73;
+  --ember:#e2c76a;--ember2:#86ccc7;--amber:#8a6d1a;
+  --green:#2f8f5b;--red:#c94a3a;--cyan:#7cc8c3;
+  --yellow-soft:#f8eec6;--cyan-soft:#d9efed;
+  --radius:18px;--shadow:0 14px 40px -22px rgba(0,0,0,.25);
+  --font-d:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Helvetica Neue","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Segoe UI",sans-serif;
+  --font-m:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,monospace;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#f2f2f5;color:var(--text);font-family:var(--font-d);-webkit-font-smoothing:antialiased;padding:28px 20px 80px}
+.muted{color:var(--muted)}
+
+/* ---- 页面外壳 ---- */
+.page-head{max-width:1240px;margin:0 auto 22px}
+.page-head h1{font-size:26px;font-weight:800;letter-spacing:-.02em}
+.page-head p{margin-top:8px;color:var(--muted);font-size:14px;line-height:1.75}
+.switcher{position:sticky;top:0;z-index:20;display:flex;gap:8px;flex-wrap:wrap;max-width:1240px;margin:0 auto 18px;
+  padding:10px;background:rgba(255,255,255,.82);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);
+  border:1px solid var(--border);border-radius:16px}
+.switcher a{text-decoration:none;color:var(--muted);font-size:13.5px;font-weight:700;padding:8px 16px;border-radius:99px;border:1px solid var(--border);background:#fff}
+.switcher a:hover{color:var(--text);border-color:var(--border-strong)}
+.switcher a.on{background:linear-gradient(135deg,var(--yellow-soft),var(--cyan-soft));color:var(--text);border-color:transparent}
+
+.stage{max-width:1240px;margin:0 auto 44px}
+.stage-head{display:flex;align-items:flex-start;gap:14px;margin-bottom:14px;flex-wrap:wrap}
+.stage-badge{flex-shrink:0;width:46px;height:46px;border-radius:14px;display:flex;align-items:center;justify-content:center;
+  font-weight:800;font-size:19px;background:linear-gradient(135deg,var(--yellow-soft),var(--cyan-soft));box-shadow:0 10px 22px -14px rgba(0,0,0,.25)}
+.stage-head h2{font-size:19px;font-weight:800;letter-spacing:-.01em}
+.stage-head .desc{color:var(--muted);font-size:13.5px;margin-top:4px;line-height:1.7;max-width:820px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:8px;font-size:12px;color:var(--muted)}
+.legend i{display:inline-flex;width:17px;height:17px;border-radius:50%;align-items:center;justify-content:center;
+  font-style:normal;font-size:10px;font-weight:800;background:var(--text);color:#fff;margin-right:5px;vertical-align:-3px}
+.frame{background:#fff;border:1px solid var(--border);border-radius:24px;overflow:hidden;box-shadow:0 30px 70px -50px rgba(0,0,0,.4)}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px 22px;margin-top:12px;font-size:12.5px;color:var(--muted)}
+.notes b{color:var(--text);font-weight:700}
+.num{display:inline-flex;width:17px;height:17px;border-radius:50%;align-items:center;justify-content:center;
+  font-size:10px;font-weight:800;background:var(--text);color:#fff;vertical-align:1px;margin:0 2px}
+
+/* ---- 控制台骨架（照搬现有样式） ---- */
+.layout{display:grid;grid-template-columns:210px minmax(0,1fr);min-height:560px;background:#fff}
+.side{background:rgba(255,255,255,.72);border-right:1px solid var(--border);padding:20px 12px;display:flex;flex-direction:column;gap:22px}
+.brand{display:flex;align-items:center;gap:10px;padding:0 6px}
+.brand .logo{width:38px;height:38px;border-radius:12px;flex-shrink:0;background:linear-gradient(135deg,var(--yellow-soft),var(--cyan-soft));
+  display:flex;align-items:center;justify-content:center;font-size:19px}
+.brand-name{font-weight:800;font-size:16px}
+.brand-sub{font-size:10px;color:var(--muted);font-family:var(--font-m);letter-spacing:1.2px;text-transform:uppercase}
+#nav{display:flex;flex-direction:column;gap:4px}
+.nav-item{background:none;border:none;color:var(--muted);text-align:left;padding:9px 13px;border-radius:10px;
+  font-size:13.5px;font-weight:600;font-family:inherit;display:flex;align-items:center;gap:8px}
+.nav-item.active{background:linear-gradient(90deg,var(--yellow-soft),var(--cyan-soft));color:var(--text);font-weight:700}
+.side-foot{margin-top:auto;display:flex;gap:6px;flex-wrap:wrap;padding:0 6px}
+.pill{font-size:10.5px;padding:4px 11px;border-radius:99px;border:1px solid var(--border);font-weight:600;background:#fff}
+.pill.ok{color:#2f7d4d;border-color:rgba(47,125,77,.25);background:#e9f5ed}
+.pill.warn{color:var(--amber);border-color:rgba(180,150,50,.4);background:var(--yellow-soft)}
+.main{padding:0 26px 26px;min-width:0}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 0 12px;margin-bottom:12px;border-bottom:1px solid var(--border)}
+.topbar h2{font-size:23px;font-weight:800;letter-spacing:-.02em}
+.topbar h2::after{content:"";display:block;width:30px;height:4px;border-radius:99px;margin-top:6px;background:linear-gradient(90deg,var(--ember),var(--ember2))}
+.topbar-right{display:flex;gap:9px;align-items:center}
+.btn{background:#fff;border:1px solid var(--border-strong);color:var(--text);border-radius:999px;padding:8px 15px;
+  font-size:13px;font-weight:600;font-family:inherit;cursor:pointer;white-space:nowrap}
+.btn.primary{background:#1d1d1f;border-color:#1d1d1f;color:#fff;font-weight:700}
+.btn.ghost{border-color:var(--border);color:var(--muted)}
+.btn.warn{background:var(--yellow-soft);border-color:rgba(180,150,50,.32);color:#6b5a1d}
+.btn.danger{background:#fdeeeb;border-color:rgba(201,74,58,.3);color:#a2392c}
+.btn.sm{padding:5px 11px;font-size:12px}
+.panel{background:#fff;border:1px solid var(--border);border-radius:20px;padding:18px;margin-bottom:16px;box-shadow:0 2px 10px rgba(0,0,0,.025)}
+.panel h3{font-size:14.5px;margin-bottom:14px;font-weight:700;display:flex;align-items:center;gap:8px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{color:var(--muted);text-align:left;padding:9px 10px;font-weight:600;font-size:11px;letter-spacing:.08em;text-transform:uppercase;border-bottom:1px solid var(--border)}
+td{padding:11px 10px;border-bottom:1px solid rgba(0,0,0,.05);vertical-align:middle}
+tr:last-child td{border-bottom:none}
+.tag{display:inline-block;font-size:11px;padding:3px 9px;border-radius:99px;background:var(--cyan-soft);color:#25605e;font-weight:600}
+.tag.amber{background:var(--yellow-soft);color:#7a6421}
+.tag.red{background:#fdecec;color:#a2392c}
+.tag.green{background:#e8f5ec;color:#2f7d4d}
+.avatar{width:38px;height:38px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:15px}
+.avatar.lg{width:52px;height:52px;font-size:20px}
+.a1{background:linear-gradient(140deg,#f0c987,#e08e6d)}
+.a2{background:linear-gradient(140deg,#8fd0c9,#5aa7b8)}
+.a3{background:linear-gradient(140deg,#c3b6e8,#8f7fd0)}
+
+/* ---- 方案 A 卡片墙 ---- */
+.acc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(232px,1fr));gap:14px}
+.acc-card{border:1px solid var(--border);border-radius:18px;padding:16px;background:#fff;position:relative;transition:.2s}
+.acc-card:hover{border-color:var(--border-strong);box-shadow:var(--shadow)}
+.acc-card .top{display:flex;align-items:center;gap:11px}
+.acc-card .nick{font-weight:800;font-size:15px;line-height:1.3}
+.acc-card .did{font-family:var(--font-m);font-size:11.5px;color:var(--muted);margin-top:2px}
+.acc-card .meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.acc-card .kpi{display:flex;gap:16px;margin-top:12px;padding-top:12px;border-top:1px dashed var(--border)}
+.acc-card .kpi div{font-size:11px;color:var(--muted)}
+.acc-card .kpi b{display:block;font-size:16px;color:var(--text);font-family:var(--font-m);margin-top:2px}
+.acc-card .acts{display:flex;gap:6px;margin-top:12px}
+.add-card{border:1.5px dashed rgba(0,0,0,.22);border-radius:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:8px;min-height:186px;color:var(--muted);cursor:pointer;background:transparent}
+.add-card:hover{border-color:var(--cyan);color:var(--text);background:#fbfdfc}
+.add-card .plus{width:40px;height:40px;border-radius:50%;background:var(--panel-soft);display:flex;align-items:center;justify-content:center;font-size:22px}
+
+/* ---- 扫码面板 ---- */
+.qr-panel{background:var(--panel-soft);border:1px solid var(--border);border-radius:18px;padding:18px;text-align:center}
+.qr-fake{width:168px;height:168px;margin:0 auto;border-radius:12px;background:
+  repeating-conic-gradient(#1d1d1f 0 25%,#fff 0 50%) 50%/17px 17px;
+  box-shadow:inset 0 0 0 9px #fff,0 0 0 1px var(--border),0 14px 30px -22px rgba(0,0,0,.4)}
+.qr-hint{font-size:12px;color:var(--muted);margin-top:12px;line-height:1.7}
+.float{position:relative}
+.float .qr-panel{position:absolute;right:0;top:44px;width:250px;z-index:5;box-shadow:0 24px 50px -30px rgba(0,0,0,.45);background:#fff}
+
+/* ---- 方案 B 分栏 ---- */
+.split{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:16px;align-items:start}
+.empty{padding:34px 18px;text-align:center;color:var(--muted)}
+.empty .big{font-size:34px;margin-bottom:10px;opacity:.5}
+.empty h4{font-size:14.5px;color:var(--text);margin-bottom:6px;font-weight:700}
+.empty p{font-size:12.5px;line-height:1.7;margin-bottom:14px}
+
+/* ---- 方案 C 主从 ---- */
+.master{display:grid;grid-template-columns:212px minmax(0,1fr);gap:16px}
+.acc-list{display:flex;flex-direction:column;gap:8px}
+.acc-list-item{display:flex;align-items:center;gap:10px;border:1px solid var(--border);border-radius:14px;padding:10px;background:#fff}
+.acc-list-item.on{border-color:rgba(124,200,195,.7);background:#f7fcfb;box-shadow:0 0 0 3px rgba(124,200,195,.16)}
+.acc-list-item .nick{font-weight:700;font-size:13.5px}
+.acc-list-item .did{font-family:var(--font-m);font-size:10.5px;color:var(--muted)}
+.detail{border:1px solid var(--border);border-radius:18px;padding:18px}
+.detail-head{display:flex;align-items:center;gap:13px;padding-bottom:14px;border-bottom:1px solid var(--border)}
+.detail-head .nick{font-size:18px;font-weight:800}
+.detail-head .did{font-family:var(--font-m);font-size:12px;color:var(--muted);margin-top:3px}
+.kpi-row{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:16px 0}
+.kpi-box{background:var(--panel-soft);border-radius:14px;padding:12px 14px}
+.kpi-box .l{font-size:11px;color:var(--muted)}
+.kpi-box .v{font-size:19px;font-weight:800;font-family:var(--font-m);margin-top:4px}
+.note-line{font-size:12.5px;color:var(--muted);line-height:1.8}
+.divider{height:1px;background:var(--border);margin:16px 0}
+</style>
+</head>
+<body>
+
+<div class="page-head">
+  <h1>账号管理 · 改版原型（3 选 1）</h1>
+  <p>按你说的三件事重做：<b>①</b> 扫码登录从「凭证」页搬进账号页；<b>②</b> 账号列表不再是手动新建的空壳，而是「扫码登录了哪个抖音号就有几条」——没登录就是 0 条；<b>③</b> 列表显示<b>抖音昵称</b>和<b>抖音号</b>。三个方案功能一样，只是排布不同，挑一个我再动手改真代码。</p>
+</div>
+
+<div class="switcher">
+  <a href="#vA" class="on">方案 A · 卡片墙</a>
+  <a href="#vB">方案 B · 表格 + 右侧扫码</a>
+  <a href="#vC">方案 C · 左列表 + 右详情</a>
+  <a href="#vE">空状态（没登录时长什么样）</a>
+</div>
+
+<!-- ================= 方案 A ================= -->
+<section class="stage" id="vA">
+  <div class="stage-head">
+    <div class="stage-badge">A</div>
+    <div>
+      <h2>卡片墙：一个抖音号 = 一张卡</h2>
+      <div class="desc">最直观。账号少（1~4 个）时最好看，头像、昵称、抖音号、登录状态、火花好友数一眼全看到，右上角一个「扫码添加」按钮，点开在旁边弹出二维码。</div>
+      <div class="legend"><span><i>1</i>扫码登录就在本页，不再有「凭证」页</span><span><i>2</i>昵称 = 抖音昵称</span><span><i>3</i>ID = 抖音号</span><span><i>4</i>未登录就是 0 条</span></div>
+    </div>
+  </div>
+  <div class="frame">
+    <div class="layout">
+      <aside class="side">
+        <div class="brand"><span class="logo">🔥</span><div><div class="brand-name">火花管家</div><div class="brand-sub">dy-xuhuohua</div></div></div>
+        <nav id="nav">
+          <button class="nav-item">📊 概览</button>
+          <button class="nav-item active">👥 账号</button>
+          <button class="nav-item">💬 好友</button>
+          <button class="nav-item">⏰ 定时</button>
+          <button class="nav-item">📜 日志</button>
+        </nav>
+        <div class="side-foot"><span class="pill">空闲</span><span class="pill ok">已登录</span></div>
+      </aside>
+      <main class="main">
+        <header class="topbar">
+          <h2>账号管理</h2>
+          <div class="topbar-right">
+            <button class="btn primary">＋ 扫码添加抖音号 <span class="num">1</span></button>
+          </div>
+        </header>
+        <p class="muted" style="font-size:12.5px;margin:-4px 0 14px">共 2 个抖音号 · 1 个登录已失效</p>
+        <div class="acc-grid">
+          <div class="acc-card">
+            <div class="top">
+              <div class="avatar a1">晚</div>
+              <div>
+                <div class="nick">晚风不燥 <span class="num">2</span></div>
+                <div class="did">抖音号 dy_wind1024 <span class="num">3</span></div>
+              </div>
+            </div>
+            <div class="meta"><span class="tag green">● 已登录</span><span class="tag amber">定时启用</span></div>
+            <div class="kpi">
+              <div>火花好友<b>21</b></div>
+              <div>下次发送<b>21:00</b></div>
+            </div>
+            <div class="acts">
+              <button class="btn sm">详情</button>
+              <button class="btn sm">停用定时</button>
+              <button class="btn sm ghost">重新扫码</button>
+            </div>
+          </div>
+          <div class="acc-card">
+            <div class="top">
+              <div class="avatar a2">满</div>
+              <div>
+                <div class="nick">小满同学</div>
+                <div class="did">抖音号 xman_0715</div>
+              </div>
+            </div>
+            <div class="meta"><span class="tag red">● 登录已失效</span><span class="tag">定时停用</span></div>
+            <div class="kpi">
+              <div>火花好友<b>18</b></div>
+              <div>下次发送<b>—</b></div>
+            </div>
+            <div class="acts">
+              <button class="btn sm warn">立即重新扫码</button>
+              <button class="btn sm danger">移除</button>
+            </div>
+          </div>
+          <div class="add-card">
+            <div class="plus">＋</div>
+            <div style="font-size:13px;font-weight:700">扫码添加抖音号</div>
+            <div style="font-size:11.5px">登录第二个号，好友与定时互不干扰</div>
+          </div>
+        </div>
+        <div class="panel" style="margin-top:16px">
+          <h3>扫码登录面板（点「扫码添加」后出现）</h3>
+          <div class="qr-panel" style="max-width:280px;margin:0 auto">
+            <div class="qr-fake"></div>
+            <div class="qr-hint">打开抖音 App → 右上角「扫一扫」<br>扫码后按手机提示确认</div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+  <div class="notes">
+    <div><b>优点</b>：一屏看全，谁掉线了特别显眼（红标签直接挂在卡上）。</div>
+    <div><b>缺点</b>：账号超过 6 个要滚，信息密度不如表格。</div>
+    <div><b>改动量</b>：中等（账号页整体重排 + 登录弹层）。</div>
+  </div>
+</section>
+
+<!-- ================= 方案 B ================= -->
+<section class="stage" id="vB">
+  <div class="stage-head">
+    <div class="stage-badge">B</div>
+    <div>
+      <h2>表格 + 右侧扫码栏（最小改动）</h2>
+      <div class="desc">保留现在的表格，只把「凭证」页的扫码框挪到表格右上角。点「扫码登录」右边就滑出二维码栏，扫完账号直接落到表格里。你熟悉现在的界面，这个改起来最稳。</div>
+      <div class="legend"><span><i>1</i>顶栏扫码按钮，二维码在右侧展开</span><span><i>2</i>未登录时表格是空状态</span></div>
+    </div>
+  </div>
+  <div class="frame">
+    <div class="layout">
+      <aside class="side">
+        <div class="brand"><span class="logo">🔥</span><div><div class="brand-name">火花管家</div><div class="brand-sub">dy-xuhuohua</div></div></div>
+        <nav id="nav">
+          <button class="nav-item">📊 概览</button>
+          <button class="nav-item active">👥 账号</button>
+          <button class="nav-item">💬 好友</button>
+          <button class="nav-item">⏰ 定时</button>
+          <button class="nav-item">📜 日志</button>
+        </nav>
+        <div class="side-foot"><span class="pill">空闲</span><span class="pill ok">已登录</span></div>
+      </aside>
+      <main class="main">
+        <header class="topbar">
+          <h2>账号管理</h2>
+          <div class="topbar-right">
+            <button class="btn primary">＋ 扫码登录 <span class="num">1</span></button>
+          </div>
+        </header>
+        <div class="split">
+          <div class="panel" style="margin:0">
+            <h3>我的抖音号（2）</h3>
+            <table>
+              <thead><tr><th>账号</th><th>抖音号</th><th>登录状态</th><th>火花好友</th><th>定时</th><th>操作</th></tr></thead>
+              <tbody>
+                <tr>
+                  <td><div style="display:flex;align-items:center;gap:10px"><div class="avatar a1" style="width:32px;height:32px;font-size:13px">晚</div><b>晚风不燥</b></div></td>
+                  <td style="font-family:var(--font-m)">dy_wind1024</td>
+                  <td><span class="tag green">已登录</span></td>
+                  <td>21</td>
+                  <td>21:00</td>
+                  <td><button class="btn sm">详情</button></td>
+                </tr>
+                <tr>
+                  <td><div style="display:flex;align-items:center;gap:10px"><div class="avatar a2" style="width:32px;height:32px;font-size:13px">满</div><b>小满同学</b></div></td>
+                  <td style="font-family:var(--font-m)">xman_0715</td>
+                  <td><span class="tag red">已失效</span></td>
+                  <td>18</td>
+                  <td>—</td>
+                  <td><button class="btn sm warn">重新扫码</button></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="qr-panel">
+            <div style="font-size:13px;font-weight:700;margin-bottom:12px">扫码登录新账号</div>
+            <div class="qr-fake"></div>
+            <div class="qr-hint">等待扫码…（约 20~40 秒生成）</div>
+            <button class="btn sm ghost" style="margin-top:12px">取消</button>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+  <div class="notes">
+    <div><b>优点</b>：改动最小、最贴近现状；账号多了也不乱。</div>
+    <div><b>缺点</b>：右侧二维码栏占宽，小屏会挤；视觉上没有卡片那么亲切。</div>
+    <div><b>改动量</b>：小。</div>
+  </div>
+</section>
+
+<!-- ================= 方案 C ================= -->
+<section class="stage" id="vC">
+  <div class="stage-head">
+    <div class="stage-badge">C</div>
+    <div>
+      <h2>左列表 + 右详情（像微信切换账号）</h2>
+      <div class="desc">左边竖排账号（头像+昵称），点哪个右边看哪个：登录状态、火花好友、定时、启停都在右边。扫码按钮在左上。「账号」这个概念最清楚，适合以后会挂 3 个以上抖音号。</div>
+      <div class="legend"><span><i>1</i>左下「＋ 添加」扫码</span><span><i>2</i>右边是这个号的详情和操作</span></div>
+    </div>
+  </div>
+  <div class="frame">
+    <div class="layout">
+      <aside class="side">
+        <div class="brand"><span class="logo">🔥</span><div><div class="brand-name">火花管家</div><div class="brand-sub">dy-xuhuohua</div></div></div>
+        <nav id="nav">
+          <button class="nav-item">📊 概览</button>
+          <button class="nav-item active">👥 账号</button>
+          <button class="nav-item">💬 好友</button>
+          <button class="nav-item">⏰ 定时</button>
+          <button class="nav-item">📜 日志</button>
+        </nav>
+        <div class="side-foot"><span class="pill">空闲</span><span class="pill ok">已登录</span></div>
+      </aside>
+      <main class="main">
+        <header class="topbar">
+          <h2>账号管理</h2>
+          <div class="topbar-right"><button class="btn primary">＋ 添加抖音号 <span class="num">1</span></button></div>
+        </header>
+        <div class="master">
+          <div class="acc-list">
+            <div class="acc-list-item on">
+              <div class="avatar a1" style="width:34px;height:34px;font-size:14px">晚</div>
+              <div><div class="nick">晚风不燥</div><div class="did">dy_wind1024</div></div>
+            </div>
+            <div class="acc-list-item">
+              <div class="avatar a2" style="width:34px;height:34px;font-size:14px">满</div>
+              <div><div class="nick">小满同学</div><div class="did">xman_0715</div></div>
+            </div>
+            <div class="add-card" style="min-height:60px;flex-direction:row;gap:10px;border-radius:14px">
+              <span style="font-size:18px">＋</span><span style="font-size:12.5px;font-weight:700">扫码添加</span>
+            </div>
+          </div>
+          <div class="detail">
+            <div class="detail-head">
+              <div class="avatar a1 lg">晚</div>
+              <div>
+                <div class="nick">晚风不燥 <span class="num">2</span></div>
+                <div class="did">抖音号：dy_wind1024</div>
+              </div>
+              <div style="margin-left:auto"><span class="tag green">● 已登录</span></div>
+            </div>
+            <div class="kpi-row">
+              <div class="kpi-box"><div class="l">火花好友</div><div class="v">21</div></div>
+              <div class="kpi-box"><div class="l">今日发送</div><div class="v">0</div></div>
+              <div class="kpi-box"><div class="l">下次定时</div><div class="v" style="font-size:15px">21:00</div></div>
+            </div>
+            <div class="note-line">登录态保存在本机，扫码一次长期有效；失效时这里会变红，点「重新扫码」即可。</div>
+            <div class="divider"></div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <button class="btn sm warn">停用定时</button>
+              <button class="btn sm">重新扫码</button>
+              <button class="btn sm">查看火花好友</button>
+              <button class="btn sm danger" style="margin-left:auto">移除账号</button>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+  <div class="notes">
+    <div><b>优点</b>：多账号最清爽，详情区能放更多东西（今日发送、日志入口）。</div>
+    <div><b>缺点</b>：多一层点击；只有 1 个号时左边列表显得空。</div>
+    <div><b>改动量</b>：中偏大。</div>
+  </div>
+</section>
+
+<!-- ================= 空状态 ================= -->
+<section class="stage" id="vE">
+  <div class="stage-head">
+    <div class="stage-badge">0</div>
+    <div>
+      <h2>没有账号时（还没登录过抖音）</h2>
+      <div class="desc">这是你最在意的那条：<b>没登录 → 列表 0 条</b>，页面不是一张空表格，而是直接引导你扫码。三个方案的空状态长得一样，只是外框不同。</div>
+    </div>
+  </div>
+  <div class="frame">
+    <div class="layout">
+      <aside class="side">
+        <div class="brand"><span class="logo">🔥</span><div><div class="brand-name">火花管家</div><div class="brand-sub">dy-xuhuohua</div></div></div>
+        <nav id="nav">
+          <button class="nav-item">📊 概览</button>
+          <button class="nav-item active">👥 账号</button>
+          <button class="nav-item">💬 好友</button>
+          <button class="nav-item">⏰ 定时</button>
+          <button class="nav-item">📜 日志</button>
+        </nav>
+        <div class="side-foot"><span class="pill">空闲</span><span class="pill warn">未登录</span></div>
+      </aside>
+      <main class="main">
+        <header class="topbar"><h2>账号管理</h2><div class="topbar-right"><button class="btn primary">＋ 扫码登录</button></div></header>
+        <div class="panel">
+          <div class="empty">
+            <div class="big">📱</div>
+            <h4>还没有登录任何抖音号</h4>
+            <p>点右上角「＋ 扫码登录」，用抖音 App 扫一下二维码，<br>这个号会自动出现在列表里，好友和定时都归它自己。</p>
+            <button class="btn primary">立即扫码登录</button>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+  <div class="notes">
+    <div><b>关键点</b>：账号记录由登录产生，不再是「新建账号」填个名字。</div>
+    <div><b>兼容</b>：你现有的「默认账号」数据会自动迁移成「你登录的那个抖音号」。</div>
+    <div><b>导航</b>：左侧「📱 凭证」这一项会去掉，扫码就在账号页里。</div>
+  </div>
+</section>
+
+<div class="page-head" style="margin-top:10px">
+  <p class="muted">说明：以上是纯静态原型，二维码、头像、账号都是假数据，只用来比布局。挑好（比如「就 B」）我再改 <code>static/index.html</code>、<code>static/app.js</code> 和后端，让账号从真实登录的抖音号生成，自动带出昵称和抖音号。</p>
+</div>
+
+<script>
+const links=[...document.querySelectorAll('.switcher a')];
+const secs=links.map(a=>document.querySelector(a.getAttribute('href')));
+const obs=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){links.forEach(l=>l.classList.toggle('on',l.getAttribute('href')==='#'+e.target.id));}})},{rootMargin:'-20% 0px -70% 0px'});
+secs.forEach(s=>obs.observe(s));
+</script>
+</body>
+</html>

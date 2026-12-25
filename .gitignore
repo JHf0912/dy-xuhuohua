@@ -1,0 +1,13 @@
+# 敏感与运行时文件
+.env
+config.json
+.venv/
+.cache/
+data/
+server.log
+nohup.out
+__pycache__/
+*.pyc
+*.pyo
+.DS_Store
+.playwright-mcp/

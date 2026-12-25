@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>火花管家 dy-xuhuohua</title>
+<link rel="stylesheet" href="/static/app.css?v=20261225a">
+</head>
+<body>
+
+<!-- 背景光晕 -->
+<div class="orb a"></div>
+<div class="orb b"></div>
+
+<!-- 令牌弹窗 -->
+<div id="token-modal" class="modal">
+  <div class="modal-box">
+    <div class="mark">🔥</div>
+    <h1>火花管家</h1>
+    <p class="muted">dy-xuhuohua · 让火花永远不灭</p>
+    <input id="token-input" type="text" placeholder="输入访问令牌">
+    <button id="token-btn" class="btn primary" style="width:100%">进入控制台 →</button>
+    <p id="token-err" class="err"></p>
+  </div>
+</div>
+
+<div id="app" class="layout hidden">
+  <!-- 侧边栏 -->
+  <aside class="side">
+    <div class="brand">
+      <span class="logo">🔥</span>
+      <div>
+        <div class="brand-name">火花管家</div>
+        <div class="brand-sub">dy-xuhuohua</div>
+      </div>
+    </div>
+        <nav id="nav">
+          <button data-view="overview" class="nav-item active">📊 概览</button>
+          <button data-view="accounts" class="nav-item">👥 账号</button>
+          <button data-view="friends" class="nav-item">💬 好友</button>
+          <button data-view="schedule" class="nav-item">⏰ 定时</button>
+          <button data-view="logs" class="nav-item">📜 日志</button>
+        </nav>
+    <div class="side-foot">
+      <span id="side-running" class="pill idle">空闲</span>
+      <span id="side-state" class="pill idle">未登录</span>
+    </div>
+    <button id="shutdown-btn" class="shutdown-btn" title="关闭整个火花管家服务（后端进程）">⏻ 关闭服务</button>
+  </aside>
+
+  <!-- 主区域 -->
+  <main class="main">
+    <header class="topbar">
+      <h2 id="view-title">概览</h2>
+      <div class="topbar-right">
+        <button id="topbar-login-btn" class="btn primary hidden">＋ 扫码登录</button>
+        <select id="account-select" title="当前账号"></select>
+        <button id="stop-btn" class="btn danger" disabled>■ 强制停止</button>
+      </div>
+    </header>
+
+    <section id="view-overview" class="view">
+      <div class="cards" id="stat-cards"></div>
+      <div class="panel">
+        <h3>⏰ 定时任务</h3>
+        <table id="schedule-table">
+          <thead><tr><th>账号</th><th>时间</th><th>浮动</th><th>下次执行</th><th>状态</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div class="panel">
+        <h3>▶ 立即执行</h3>
+        <div class="row">
+          <button class="btn primary" data-run="dry">🧪 模拟演练</button>
+          <button class="btn warn" data-run="send">🚀 正式发送</button>
+          <button class="btn" data-run="sync">🔄 仅同步好友</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-accounts" class="view hidden">
+      <div class="acc-split">
+        <div class="panel acc-main">
+          <div class="acc-head">
+            <h3>我的抖音号 <span id="acc-count" class="muted" style="font-size:12.5px;font-weight:600"></span></h3>
+            <button id="acc-add-btn" class="btn primary">＋ 扫码登录</button>
+          </div>
+          <table id="accounts-table">
+            <thead><tr><th>账号</th><th>抖音号</th><th>登录状态</th><th>火花好友</th><th>定时</th><th>操作</th></tr></thead>
+            <tbody></tbody>
+          </table>
+          <div id="acc-empty" class="acc-empty hidden">
+            <div class="big">📱</div>
+            <h4>还没有登录任何抖音号</h4>
+            <p>点「＋ 扫码登录」，用抖音 App 扫一下二维码；<br>登录成功后这个号会自动出现在这里，好友和定时都归它自己。</p>
+            <button id="acc-empty-btn" class="btn primary">立即扫码登录</button>
+          </div>
+        </div>
+        <div id="qr-side" class="qr-panel hidden">
+          <div class="qr-title">扫码登录</div>
+          <div class="qr-img-wrap">
+            <img id="qr-img" class="qr-img hidden" alt="登录二维码">
+            <div id="qr-loading" class="qr-placeholder">二维码生成中…</div>
+          </div>
+          <p id="qr-status" class="muted qr-status">正在打开抖音登录页…</p>
+          <button id="qr-cancel-btn" class="btn sm ghost">取消</button>
+          <p class="muted" style="font-size:11.5px;line-height:1.7;margin-top:10px">
+            打开抖音 App → 右上角「扫一扫」<br>若提示刷脸验证，按手机提示完成即可
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-friends" class="view hidden">
+      <div class="panel">
+        <h3>火花好友</h3>
+        <div class="row quick-gap-row">
+          <label for="quick-gap" class="muted">发送间隔</label>
+          <input id="quick-gap" class="quick-gap" type="number" min="0" max="60" step="0.01" value="3.00">
+          <span class="muted">秒/人（保留两位小数，0 表示不等待）</span>
+        </div>
+        <div class="row" style="margin-bottom:12px">
+          <button id="sync-btn" class="btn primary">🚀 同步联系人</button>
+          <button id="auto-select-btn" class="btn">✨ 一键勾选火花好友</button>
+          <button id="save-select-btn" class="btn warn">💾 保存勾选</button>
+          <span id="friend-count" class="muted"></span>
+          <input id="quick-msg" class="quick-msg" type="text" placeholder="输入要发送的文字（自动保存）">
+          <button id="quick-send-btn" class="btn primary">📤 一键发送</button>
+          <button id="quick-emoji-btn" class="btn warn" title="给勾选的好友每人发一个「续火花」表情包">🔥 续火花表情</button>
+        </div>
+        <div id="friend-tabs" class="friend-tabs"></div>
+        <div id="friends-list" class="friend-list"></div>
+      </div>
+    </section>
+
+    <section id="view-schedule" class="view hidden">
+      <div class="panel form-grid">
+        <h3 style="grid-column:1/-1">定时与发送设置</h3>
+        <label>定时时间
+          <input id="cfg-time" type="time">
+        </label>
+        <label>发送方式
+          <select id="cfg-send-mode">
+            <option value="text">文字文案（文案池随机）</option>
+            <option value="emoji">续火花表情（点表情包发送）</option>
+          </select>
+        </label>
+        <label>随机浮动（分钟）
+          <input id="cfg-jitter" type="number" min="0" max="180">
+        </label>
+        <label>发送间隔下限（分钟）
+          <input id="cfg-gap-min" type="number" min="1" max="60">
+        </label>
+        <label>发送间隔上限（分钟）
+          <input id="cfg-gap-max" type="number" min="1" max="60">
+        </label>
+        <label>每次最多发几人
+          <input id="cfg-max" type="number" min="1" max="100">
+        </label>
+        <label>无火花好友每日首条限额
+          <input id="cfg-first-limit" type="number" min="0" max="10">
+        </label>
+        <label style="grid-column:1/-1">发送文案（每行一条，随机挑一条发）
+          <textarea id="cfg-messages" rows="4"></textarea>
+        </label>
+        <label class="switch-row"><input id="cfg-auto" type="checkbox"> 启用自动定时任务</label>
+        <label class="switch-row"><input id="cfg-allow-first" type="checkbox"> 允许给无火花好友发首条消息</label>
+        <div style="grid-column:1/-1">
+          <button id="cfg-save-btn" class="btn primary">保存设置（实时生效）</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-logs" class="view hidden">
+      <div class="panel">
+        <h3>运行日志</h3>
+        <div class="row" style="margin-bottom:12px">
+          <button id="logs-refresh-btn" class="btn">刷新</button>
+          <label class="switch-row" style="margin:0"><input id="logs-auto" type="checkbox" checked> 自动刷新</label>
+        </div>
+        <pre id="logs-box" class="logs"></pre>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script src="/static/app.js?v=20261225a"></script>
+</body>
+</html>
