@@ -80,7 +80,7 @@ def _worker(account_id: str, mode: str) -> None:
             logger.warning("账号 %s 未登录，请先扫码", account_id)
             return
         state_path = settings.account_dir(account_id) / settings.STATE_FILE
-        with open_browser(state_path=state_path, headless=True) as (page, _ctx, _b, _pw):
+        with open_browser(state_path=state_path) as (page, _ctx, _b, _pw):
             if not check_logged_in(page):
                 logger.warning("登录态已失效，请重新扫码")
                 return
@@ -186,7 +186,7 @@ def _quick_worker(account_id: str, names: list[str] | None, text: str, mode: str
         gap = max(0.0, min(60.0, gap))
 
         state_path = settings.account_dir(account_id) / settings.STATE_FILE
-        with open_browser(state_path=state_path, headless=True) as (page, _ctx, _b, _pw):
+        with open_browser(state_path=state_path) as (page, _ctx, _b, _pw):
             if not check_logged_in(page):
                 logger.warning("登录态已失效，请重新扫码")
                 return

@@ -208,11 +208,23 @@ python app.py
 sudo apt update && sudo apt install -y python3-venv python3-pip
 git clone <你的仓库地址>
 cd dy-xuhuohua
-python3 -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
-playwright install --with-deps chromium
-cp .env.example .env && vim .env    # 改 AUTH_TOKEN
+
+# 启动（首次会自动建 .venv、装依赖与 Chromium，并生成带随机令牌的 .env）
+chmod +x start.sh
+./start.sh                # 无头模式（默认，服务器推荐）
+# 或：./start.sh --headed  # 有头模式（服务器上自动用 xvfb 虚拟显示）
 ```
+
+`start.sh` 用法：
+
+| 命令 | 浏览器 | 说明 |
+|---|---|---|
+| `./start.sh`（等同 `--headless`） | 无头 | 推荐在服务器上用：不占桌面、资源占用低 |
+| `./start.sh --headed` | 有头 | 有可见窗口；Linux 上会用 `xvfb-run` 提供虚拟显示，行为更像真人 |
+| `./start.sh --port 9000 --host 127.0.0.1` | — | 临时覆盖端口 / 监听地址 |
+| `HEADLESS=0 ./start.sh` | 有头 | 也可以直接用环境变量切换（`1`=无头，`0`=有头） |
+
+> 有头模式需要图形环境：`sudo apt install -y xvfb`（脚本检测到没有 `DISPLAY` 时会自动用 `xvfb-run` 包一层）。Windows 上对应的是 `start.ps1`（始终以本机桌面运行）。
 
 注册 systemd 开机自启：
 
@@ -224,8 +236,9 @@ After=network.target
 
 [Service]
 WorkingDirectory=/opt/dy-xuhuohua
-ExecStart=/opt/dy-xuhuohua/.venv/bin/python app.py
+ExecStart=/opt/dy-xuhuohua/start.sh --headless
 Restart=always
+RestartSec=5
 
 [Install]
 WantedBy=multi-user.target
@@ -250,20 +263,21 @@ sudo systemctl enable --now dy-xuhuohua
 | TZ           | Asia/Shanghai | 时区                                 |
 | DATA_DIR     | ./data        | 数据目录                             |
 | MAX_BROWSERS | 5             | 浏览器会话并发上限                   |
+| HEADLESS     | 1             | 浏览器模式：1=无头，0=有头           |
 
 `config.json`（也可在网页「定时」页修改，每个账号一份）：
 
-| 字段                        | 默认         | 说明                       |
-| --------------------------- | ------------ | -------------------------- |
-| schedule_time               | 21:00        | 每日发送时间               |
-| jitter_minutes              | 30           | 随机浮动 ±N 分钟          |
-| send_gap_min / send_gap_max | 6 / 12       | 发送间隔随机区间（分钟）   |
+| 字段                        | 默认         | 说明                                       |
+| --------------------------- | ------------ | ------------------------------------------ |
+| schedule_time               | 21:00        | 每日发送时间                               |
+| jitter_minutes              | 30           | 随机浮动 ±N 分钟                          |
+| send_gap_min / send_gap_max | 6 / 12       | 发送间隔随机区间（分钟）                   |
 | send_mode                   | text         | 发送方式：text=文字文案 / emoji=续火花表情 |
-| max_friends_per_run         | 20           | 单次最多发送人数           |
-| messages                    | 🔥 续火花 等 | 文案池（随机挑一条）       |
-| auto_run_enabled            | true         | 是否启用定时任务           |
-| allow_first_message         | false        | 是否允许给无火花好友发首条 |
-| first_message_daily_limit   | 1            | 首条消息每日限额           |
+| max_friends_per_run         | 20           | 单次最多发送人数                           |
+| messages                    | 🔥 续火花 等 | 文案池（随机挑一条）                       |
+| auto_run_enabled            | true         | 是否启用定时任务                           |
+| allow_first_message         | false        | 是否允许给无火花好友发首条                 |
+| first_message_daily_limit   | 1            | 首条消息每日限额                           |
 
 ## 目录结构
 
@@ -293,25 +307,25 @@ dy-xuhuohua/
 
 所有接口需要请求头 `X-Auth-Token: <令牌>`，多账号场景用 `X-Account: <账号id>` 指定上下文（默认 `default`）。
 
-| 方法       | 路径                      | 说明                                                                 |
-| ---------- | ------------------------- | -------------------------------------------------------------------- |
-| POST       | /api/auth/check           | 校验令牌                                                             |
-| GET        | /api/status               | 系统状态 + 定时快照                                                  |
-| GET        | /api/accounts             | 账号列表（扫码登录后自动生成）                                       |
-| POST       | /api/accounts/{id}/rename | 账号改名                                                             |
-| POST       | /api/accounts/{id}/toggle | 账号启停                                                             |
-| DELETE     | /api/accounts/{id}        | 删除账号（数据归档）                                                 |
-| POST       | /api/login/start          | 发起扫码登录（幂等）                                                 |
-| GET        | /api/login/status         | 轮询：queuing/starting/waiting_scan/success/expired/failed/cancelled |
-| POST       | /api/login/cancel         | 取消扫码会话                                                         |
-| GET        | /api/friends              | 好友列表                                                             |
-| POST       | /api/friends/sync         | 同步联系人（异步任务）                                               |
-| POST       | /api/friends/select       | 勾选/取消勾选 `{names, selected}`                                  |
-| POST       | /api/friends/auto-select  | 一键勾选火花好友                                                     |
-| GET / PUT  | /api/config               | 读取 / 修改定时配置                                                  |
-| POST       | /api/run                  | 立即执行 `{mode: send/dry/sync}`                                   |
-| POST       | /api/stop                 | 强制停止当前任务                                                     |
-| GET        | /api/logs?lines=100       | 最近日志                                                             |
+| 方法      | 路径                      | 说明                                                                 |
+| --------- | ------------------------- | -------------------------------------------------------------------- |
+| POST      | /api/auth/check           | 校验令牌                                                             |
+| GET       | /api/status               | 系统状态 + 定时快照                                                  |
+| GET       | /api/accounts             | 账号列表（扫码登录后自动生成）                                       |
+| POST      | /api/accounts/{id}/rename | 账号改名                                                             |
+| POST      | /api/accounts/{id}/toggle | 账号启停                                                             |
+| DELETE    | /api/accounts/{id}        | 删除账号（数据归档）                                                 |
+| POST      | /api/login/start          | 发起扫码登录（幂等）                                                 |
+| GET       | /api/login/status         | 轮询：queuing/starting/waiting_scan/success/expired/failed/cancelled |
+| POST      | /api/login/cancel         | 取消扫码会话                                                         |
+| GET       | /api/friends              | 好友列表                                                             |
+| POST      | /api/friends/sync         | 同步联系人（异步任务）                                               |
+| POST      | /api/friends/select       | 勾选/取消勾选 `{names, selected}`                                  |
+| POST      | /api/friends/auto-select  | 一键勾选火花好友                                                     |
+| GET / PUT | /api/config               | 读取 / 修改定时配置                                                  |
+| POST      | /api/run                  | 立即执行 `{mode: send/dry/sync}`                                   |
+| POST      | /api/stop                 | 强制停止当前任务                                                     |
+| GET       | /api/logs?lines=100       | 最近日志                                                             |
 
 curl 示例：
 
@@ -352,16 +366,6 @@ curl -X PUT -H "X-Auth-Token: $TOKEN" -H "Content-Type: application/json" \
 
 **Q7：每天发送时间可以完全固定吗？**
 可以。把「随机浮动」设为 0 即严格固定时间；但保留少量浮动更像真人行为，建议至少 ±5 分钟。
-
-## 路线图
-
-- [ ] 消息模板变量（好友昵称、日期、随机 emoji 组合）
-- [x] 续火花表情包发送（发送方式：续火花表情）
-- [ ] 其他图片 / 自定义表情发送
-- [ ] 火花熄灭预警（火花天数骤降提醒）
-- [ ] Docker 一键部署
-- [ ] 多服务器同步（登录态云备份）
-- [ ] 网页端数据导出（好友清单 CSV）
 
 ## 免责声明
 

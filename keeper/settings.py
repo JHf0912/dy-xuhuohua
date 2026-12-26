@@ -27,6 +27,9 @@ AUTH_TOKEN = os.environ.get("AUTH_TOKEN", "spark_secret_token_change_me")
 TZ = os.environ.get("TZ", "Asia/Shanghai")
 DATA_DIR = Path(os.environ.get("DATA_DIR", str(ROOT / "data")))
 
+# 浏览器是否有头：默认无头（服务器推荐）；HEADLESS=0/false/no 时用有头（Linux 需 DISPLAY 或 xvfb-run）
+HEADLESS = os.environ.get("HEADLESS", "1").strip().lower() not in ("0", "false", "no", "off")
+
 # ---- 默认任务配置 ----
 DEFAULTS: dict = {
     "schedule_time": "21:00",

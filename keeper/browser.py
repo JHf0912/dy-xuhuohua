@@ -48,15 +48,18 @@ def _apply_stealth(page) -> None:
 
 
 @contextmanager
-def open_browser(state_path: Path | None = None, headless: bool = True):
+def open_browser(state_path: Path | None = None, headless: bool | None = None):
     """打开一个带登录态的浏览器上下文。
 
     state_path: 登录态 storage_state 文件路径；不存在则开全新会话。
+    headless: None 时读环境变量 HEADLESS（默认无头）；True/False 显式覆盖。
     yield: (page, context, browser, playwright)
     """
     from playwright.sync_api import sync_playwright
 
     state_file = str(state_path) if state_path and state_path.exists() else None
+    if headless is None:
+        headless = settings.HEADLESS
 
     acquired = _slots.acquire(timeout=120)
     if not acquired:

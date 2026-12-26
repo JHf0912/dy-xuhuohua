@@ -223,6 +223,9 @@ def _launch_browser(pw):
         ],
         ignore_default_args=["--enable-automation"],
     )
+    if settings.HEADLESS:
+        # 无头模式：直接无头启动（服务器没有桌面时用这个）
+        return pw.chromium.launch(headless=True, **common), None
     if shutil.which("Xvfb"):
         for _ in range(4):
             display = f":{random.randint(90, 180)}"
