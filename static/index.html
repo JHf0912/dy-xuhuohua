@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>火花管家 dy-xuhuohua</title>
-<link rel="stylesheet" href="/static/app.css?v=20261228g">
+<link rel="stylesheet" href="/static/app.css?v=20261228h">
 </head>
 <body>
 
@@ -81,14 +81,11 @@
         </table>
       </div>
       <div class="panel">
-        <h3>▶ 立即发送（手动跑一次）</h3>
-        <div class="row">
-          <button class="btn warn" data-run="send">🚀 正式发送</button>
-        </div>
-        <p class="muted" style="font-size:12.5px;line-height:1.9;margin-top:12px">
-          🚀 <b>正式发送</b>：立刻真发，撤不回。发什么取决于「💬 好友」页顶部设置的<b>发送方式</b>——文字文案＝从文案池随机挑一条；续火花表情＝给每人发一个「续火花」火焰表情。<br>
-          发给「💬 好友」页里<b>勾选</b>的好友，每两人之间随机间隔 6~12 分钟。<br>
-          （同步好友在「💬 好友」页点「🚀 同步联系人」即可。）
+        <h3>🔥 火花概览</h3>
+        <div class="spark-stats" id="spark-stats"></div>
+        <div class="spark-top" id="spark-top"></div>
+        <p class="muted" style="font-size:12px;margin-top:12px" id="spark-note">
+          数据来自「💬 好友」页最近一次同步；想发消息请去「💬 好友」页。
         </p>
       </div>
     </section>
@@ -190,6 +187,6 @@
   </main>
 </div>
 
-<script src="/static/app.js?v=20261228g"></script>
+<script src="/static/app.js?v=20261228h"></script>
 </body>
 </html>

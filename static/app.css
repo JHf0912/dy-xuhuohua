@@ -206,6 +206,17 @@ textarea{
 .panel h3{font-size:15px;margin-bottom:16px;font-weight:700;display:flex;align-items:center;gap:8px}
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 
+/* 概览：火花概览 */
+.spark-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:10px;margin-bottom:14px}
+.spark-stat{background:var(--panel-soft);border-radius:14px;padding:11px 14px}
+.spark-stat b{display:block;font-size:20px;font-family:var(--font-m);letter-spacing:-.01em}
+.spark-stat span{font-size:11.5px;color:var(--muted)}
+.spark-top{display:flex;flex-direction:column;gap:6px}
+.spark-row{display:flex;align-items:center;gap:10px;border:1px solid var(--border);border-radius:12px;padding:7px 12px}
+.spark-row .rk{width:16px;font-size:11.5px;color:var(--muted);font-family:var(--font-m)}
+.spark-row .nm{flex:1;font-weight:600;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.spark-row .dy{font-size:12px;color:#7a6421;background:var(--yellow-soft);border:1px solid rgba(180,150,50,.28);padding:3px 9px;border-radius:99px;font-weight:700;white-space:nowrap}
+
 /* ---------- 表格 ---------- */
 table{width:100%;border-collapse:collapse;font-size:13.5px}
 th{

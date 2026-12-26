@@ -120,6 +120,38 @@ async function loadStatus() {
       <td>${x.next_run || "未排程"}</td>
       <td><span class="tag ${x.enabled ? "green" : "red"}">${x.enabled ? "启用" : "停用"}</span></td>
     </tr>`).join("");
+
+  loadSparkOverview().catch(() => {});
+}
+
+/* 概览：火花概览（好友总数 / 火花分布 / 火花最久的几位） */
+async function loadSparkOverview() {
+  if (!$("spark-stats")) return;
+  const r = await api("/api/friends");
+  const list = r.friends || [];
+  const active = list.filter((f) => (f.spark_days || 0) > 0).length;
+  const rekindle = list.filter((f) => f.spark_state === "rekindling").length;
+  const expiring = list.filter((f) => f.spark_state === "expiring").length;
+  const selected = list.filter((f) => f.selected).length;
+  const cells = [[list.length, "好友总数"], [active, "正常火花"], [rekindle, "重燃中"], [expiring, "即将消失"]];
+  $("spark-stats").innerHTML = cells
+    .map(([v, l]) => `<div class="spark-stat"><b>${v}</b><span>${l}</span></div>`)
+    .join("");
+  const top = list
+    .filter((f) => (f.spark_days || 0) > 0)
+    .sort((a, b) => b.spark_days - a.spark_days)
+    .slice(0, 5);
+  $("spark-top").innerHTML = top.length
+    ? top
+        .map(
+          (f, i) =>
+            `<div class="spark-row"><span class="rk">${i + 1}</span><span class="nm">${f.name}</span><span class="dy">🔥 ${f.spark_days} 天</span></div>`
+        )
+        .join("")
+    : '<p class="muted" style="font-size:12.5px">还没有好友数据，去「💬 好友」页点「🚀 同步联系人」。</p>';
+  if ($("spark-note")) {
+    $("spark-note").textContent = `共 ${list.length} 人，已勾选 ${selected} 人；数据来自「💬 好友」页最近一次同步。`;
+  }
 }
 
 function syncAccountSelect(accounts) {
