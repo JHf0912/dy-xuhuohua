@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>火花管家 dy-xuhuohua</title>
-<link rel="stylesheet" href="/static/app.css?v=20261228e">
+<link rel="stylesheet" href="/static/app.css?v=20261228f">
 </head>
 <body>
 
@@ -77,7 +77,7 @@
         </div>
         <p class="muted" style="font-size:12.5px;line-height:1.9;margin-top:12px">
           🚀 <b>正式发送</b>：立刻真发，撤不回。发什么取决于「💬 好友」页顶部设置的<b>发送方式</b>——文字文案＝从文案池随机挑一条；续火花表情＝给每人发一个「续火花」火焰表情。<br>
-          发给「💬 好友」页里<b>勾选</b>的好友，默认最多 20 人/次，每两人之间随机间隔 6~12 分钟。<br>
+          发给「💬 好友」页里<b>勾选</b>的好友，每两人之间随机间隔 6~12 分钟。<br>
           （同步好友在「💬 好友」页点「🚀 同步联系人」即可。）
         </p>
       </div>
@@ -140,9 +140,6 @@
         <label>发送间隔上限（分钟）
           <input id="cfg-gap-max" type="number" min="1" max="60">
         </label>
-        <label>每次最多发几人
-          <input id="cfg-max" type="number" min="1" max="100">
-        </label>
         <label title="一键发送时每两个人之间的等待秒数；保留两位小数，0 表示不等待">一键发送间隔（秒/人）
           <input id="quick-gap" class="quick-gap" type="number" min="0" max="60" step="0.01" value="3.00">
         </label>
@@ -180,6 +177,6 @@
   </main>
 </div>
 
-<script src="/static/app.js?v=20261228e"></script>
+<script src="/static/app.js?v=20261228f"></script>
 </body>
 </html>

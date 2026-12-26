@@ -37,7 +37,6 @@ DEFAULTS: dict = {
     "send_gap_min": 6,
     "send_gap_max": 12,
     "send_mode": "text",  # text=文案池文字；emoji=点表情面板里的「续火花」表情
-    "max_friends_per_run": 20,
     "messages": ["🔥 续火花", "今天也要开心哦 🔥", "晚上好 🔥"],
     "auto_run_enabled": True,
     "allow_first_message": False,

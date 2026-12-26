@@ -94,8 +94,6 @@ def _worker(account_id: str, mode: str) -> None:
 
             cfg = settings.load_account_config(account_id)
             targets = [f for f in friends if f.get("selected")]
-            if cfg.get("max_friends_per_run"):
-                targets = targets[: int(cfg["max_friends_per_run"])]
             logger.info("本次目标好友 %d 个", len(targets))
 
             use_emoji = (cfg.get("send_mode") or "text") == "emoji"

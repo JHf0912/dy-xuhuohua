@@ -111,7 +111,6 @@ class ConfigBody(BaseModel):
     jitter_minutes: int | None = None
     send_gap_min: int | None = None
     send_gap_max: int | None = None
-    max_friends_per_run: int | None = None
     messages: list[str] | None = None
     auto_run_enabled: bool | None = None
     allow_first_message: bool | None = None

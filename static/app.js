@@ -365,7 +365,6 @@ async function loadConfig() {
   $("cfg-jitter").value = c.jitter_minutes;
   $("cfg-gap-min").value = c.send_gap_min;
   $("cfg-gap-max").value = c.send_gap_max;
-  $("cfg-max").value = c.max_friends_per_run;
   $("cfg-messages").value = (c.messages || []).join("\n");
 }
 
@@ -376,7 +375,6 @@ async function saveConfig() {
     jitter_minutes: parseInt($("cfg-jitter").value, 10),
     send_gap_min: parseInt($("cfg-gap-min").value, 10),
     send_gap_max: parseInt($("cfg-gap-max").value, 10),
-    max_friends_per_run: parseInt($("cfg-max").value, 10),
     messages: $("cfg-messages").value.split("\n").map((s) => s.trim()).filter(Boolean),
   };
   await api("/api/config", { method: "PUT", body: JSON.stringify(body) });
