@@ -58,7 +58,7 @@ async function enter() {
 }
 
 /* ---------- 视图切换 ---------- */
-const TITLES = { overview: "概览", accounts: "账号管理", friends: "火花好友", schedule: "定时与发送", logs: "运行日志" };
+const TITLES = { overview: "概览", accounts: "账号管理", friends: "火花好友", logs: "运行日志" };
 function switchView(name) {
   try { localStorage.setItem(VIEW_KEY, name); } catch (e) { /* ignore */ }
   document.querySelectorAll(".nav-item").forEach((b) => b.classList.toggle("active", b.dataset.view === name));
@@ -68,9 +68,8 @@ function switchView(name) {
   const tl = $("topbar-login-btn");
   if (tl) tl.classList.toggle("hidden", name !== "accounts");
   if (name === "logs") loadLogs();
-  if (name === "friends") loadFriends();
+  if (name === "friends") { loadFriends(); loadConfig().catch(() => {}); }
   if (name === "accounts") loadAccounts();
-  if (name === "schedule") loadConfig();
   if (name === "overview") loadStatus();
 }
 
@@ -511,7 +510,7 @@ $("logs-auto").onchange = (e) => {
 
 /* ---------- 刷新调度 ---------- */
 function restoreView() {
-  const valid = ["overview", "accounts", "friends", "schedule", "logs"];
+  const valid = ["overview", "accounts", "friends", "logs"];
   let saved = "overview";
   try { saved = localStorage.getItem(VIEW_KEY) || location.hash.replace("#", "") || "overview"; } catch (e) { /* ignore */ }
   if (!valid.includes(saved)) saved = "overview";
