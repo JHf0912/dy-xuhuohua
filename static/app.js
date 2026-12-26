@@ -150,10 +150,11 @@ async function loadAccounts() {
       const status = a.logged_in
         ? '<span class="tag green">已登录</span>'
         : '<span class="tag red">登录已失效</span>';
+      const timerOn = !!(a.enabled && a.auto_run_enabled);
       const timer =
-        a.enabled && a.auto_run_enabled
-          ? `<span class="tag amber">${a.schedule_time || "21:00"}</span>`
-          : '<span class="tag">未启用</span>';
+        timerOn
+          ? `<span class="tag green">● 已开启 · ${a.schedule_time || "21:00"}</span>`
+          : '<span class="tag red">○ 已关闭</span>';
       return `
     <tr>
       <td><div class="acc-user">${accAvatar(a.nickname, a.id)}<span class="nick">${a.nickname || a.id}</span></div></td>
@@ -163,7 +164,7 @@ async function loadAccounts() {
       <td>${timer}</td>
       <td>
         <button class="btn" data-relogin="${a.id}">${a.logged_in ? "重新扫码" : "去扫码"}</button>
-        <button class="btn" data-toggle="${a.id}" data-on="${a.enabled}">${a.enabled ? "停用定时" : "启用定时"}</button>
+        <button class="btn timer-toggle ${a.enabled ? "timer-on" : "timer-off"}" data-toggle="${a.id}" data-on="${a.enabled}">${a.enabled ? "已启用 · 点此停用" : "已停用 · 点此启用"}</button>
         <button class="btn danger" data-del="${a.id}">移除</button>
       </td>
     </tr>`;
