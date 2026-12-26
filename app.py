@@ -172,6 +172,13 @@ def toggle_account(aid: str, body: ToggleBody):
     a = acc_mgr.toggle_account(aid, body.enabled)
     if not a:
         raise HTTPException(404, "账号不存在")
+    # 「启用定时」是唯一的定时总开关：同步写进该账号配置的 auto_run_enabled
+    try:
+        cfg = settings.load_account_config(aid)
+        cfg["auto_run_enabled"] = bool(body.enabled)
+        settings.save_account_config(aid, cfg)
+    except Exception:
+        pass
     scheduler.rebuild()
     return {"ok": True, "account": a}
 

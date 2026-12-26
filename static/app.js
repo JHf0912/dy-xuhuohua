@@ -150,7 +150,7 @@ async function loadAccounts() {
       const status = a.logged_in
         ? '<span class="tag green">已登录</span>'
         : '<span class="tag red">登录已失效</span>';
-      const timerOn = !!(a.enabled && a.auto_run_enabled);
+      const timerOn = !!a.enabled;
       const timer =
         timerOn
           ? `<span class="tag green">● 已开启 · ${a.schedule_time || "21:00"}</span>`
@@ -366,10 +366,7 @@ async function loadConfig() {
   $("cfg-gap-min").value = c.send_gap_min;
   $("cfg-gap-max").value = c.send_gap_max;
   $("cfg-max").value = c.max_friends_per_run;
-  $("cfg-first-limit").value = c.first_message_daily_limit;
   $("cfg-messages").value = (c.messages || []).join("\n");
-  $("cfg-auto").checked = !!c.auto_run_enabled;
-  $("cfg-allow-first").checked = !!c.allow_first_message;
 }
 
 async function saveConfig() {
@@ -380,10 +377,7 @@ async function saveConfig() {
     send_gap_min: parseInt($("cfg-gap-min").value, 10),
     send_gap_max: parseInt($("cfg-gap-max").value, 10),
     max_friends_per_run: parseInt($("cfg-max").value, 10),
-    first_message_daily_limit: parseInt($("cfg-first-limit").value, 10),
     messages: $("cfg-messages").value.split("\n").map((s) => s.trim()).filter(Boolean),
-    auto_run_enabled: $("cfg-auto").checked,
-    allow_first_message: $("cfg-allow-first").checked,
   };
   await api("/api/config", { method: "PUT", body: JSON.stringify(body) });
   toast("设置已保存，定时任务已重排");

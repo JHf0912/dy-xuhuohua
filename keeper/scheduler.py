@@ -107,7 +107,7 @@ def rebuild() -> None:
     for acc in list_accounts():
         if acc.get("placeholder"):
             continue
-        if acc.get("enabled") and settings.load_account_config(acc["id"]).get("auto_run_enabled", True):
+        if acc.get("enabled"):  # 「账号页的启用定时」是唯一总开关
             _schedule_account(acc["id"])
 
 
@@ -123,7 +123,7 @@ def schedule_snapshot() -> list[dict]:
             {
                 "account_id": acc["id"],
                 "name": acc["name"],
-                "enabled": acc.get("enabled", True) and cfg.get("auto_run_enabled", True),
+                "enabled": acc.get("enabled", True),
                 "schedule_time": cfg.get("schedule_time"),
                 "jitter_minutes": cfg.get("jitter_minutes"),
                 "next_run": job.next_run_time.strftime("%Y-%m-%d %H:%M:%S") if job and job.next_run_time else None,

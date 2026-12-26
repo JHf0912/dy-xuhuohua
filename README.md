@@ -274,9 +274,9 @@ sudo systemctl enable --now dy-xuhuohua
 | send_mode                   | text         | 发送方式：text=文字文案 / emoji=续火花表情 |
 | max_friends_per_run         | 20           | 单次最多发送人数                           |
 | messages                    | 🔥 续火花 等 | 文案池（随机挑一条）                       |
-| auto_run_enabled            | true         | 是否启用定时任务                           |
-| allow_first_message         | false        | 是否允许给无火花好友发首条                 |
-| first_message_daily_limit   | 1            | 首条消息每日限额                           |
+| auto_run_enabled            | true         | 定时总开关（已并入账号页「启用定时」按钮，界面不再单独设置） |
+| allow_first_message         | false        | 仅配置文件可改：允许给无火花好友发首条     |
+| first_message_daily_limit   | 1            | 仅配置文件可改：首条消息每日限额           |
 
 ## 目录结构
 
