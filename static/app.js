@@ -59,6 +59,24 @@ async function enter() {
 
 /* ---------- 视图切换 ---------- */
 const TITLES = { overview: "概览", accounts: "账号管理", friends: "火花好友", logs: "运行日志" };
+const SEND_MODE_KEY = "spark_send_mode";
+let friendsSendMode = "schedule";
+try { friendsSendMode = localStorage.getItem(SEND_MODE_KEY) || "schedule"; } catch (e) { /* ignore */ }
+
+/* 好友页：定时发送 / 立即发送 两种模式，只控制下面显示哪些设置 */
+function applyFriendsMode(mode) {
+  friendsSendMode = mode === "now" ? "now" : "schedule";
+  try { localStorage.setItem(SEND_MODE_KEY, friendsSendMode); } catch (e) { /* ignore */ }
+  const view = $("view-friends");
+  if (view) {
+    view.classList.toggle("mode-schedule", friendsSendMode === "schedule");
+    view.classList.toggle("mode-now", friendsSendMode === "now");
+  }
+  document.querySelectorAll("#send-mode-tabs .seg-btn").forEach((b) => {
+    b.classList.toggle("active", b.dataset.mode === friendsSendMode);
+  });
+}
+
 function switchView(name) {
   try { localStorage.setItem(VIEW_KEY, name); } catch (e) { /* ignore */ }
   document.querySelectorAll(".nav-item").forEach((b) => b.classList.toggle("active", b.dataset.view === name));
@@ -67,8 +85,10 @@ function switchView(name) {
   $("view-title").textContent = TITLES[name];
   const tl = $("topbar-login-btn");
   if (tl) tl.classList.toggle("hidden", name !== "accounts");
+  const tabs = $("send-mode-tabs");
+  if (tabs) tabs.classList.toggle("hidden", name !== "friends");
   if (name === "logs") loadLogs();
-  if (name === "friends") { loadFriends(); loadConfig().catch(() => {}); }
+  if (name === "friends") { applyFriendsMode(friendsSendMode); loadFriends(); loadConfig().catch(() => {}); }
   if (name === "accounts") loadAccounts();
   if (name === "overview") loadStatus();
 }
@@ -397,6 +417,7 @@ $("account-select").onchange = (e) => {
 };
 
 document.querySelectorAll("#nav .nav-item").forEach((b) => (b.onclick = () => switchView(b.dataset.view)));
+document.querySelectorAll("#send-mode-tabs .seg-btn").forEach((b) => (b.onclick = () => applyFriendsMode(b.dataset.mode)));
 document.querySelectorAll("[data-run]").forEach((b) => {
   b.onclick = async () => {
     const r = await api("/api/run", { method: "POST", body: JSON.stringify({ mode: b.dataset.run }) });

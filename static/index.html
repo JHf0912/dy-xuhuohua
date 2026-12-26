@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>火花管家 dy-xuhuohua</title>
-<link rel="stylesheet" href="/static/app.css?v=20261228f">
+<link rel="stylesheet" href="/static/app.css?v=20261228g">
 </head>
 <body>
 
@@ -51,6 +51,16 @@
   <main class="main">
     <header class="topbar">
       <h2 id="view-title">概览</h2>
+      <div id="send-mode-tabs" class="seg hidden" role="tablist">
+        <button class="seg-btn active" data-mode="schedule"
+          title="定时发送：每天在设定时间自动发送。配置好定时时间、随机浮动、发送间隔和文案后点「保存设置」，到点自动执行。">
+          ⏰ 定时发送
+        </button>
+        <button class="seg-btn" data-mode="now"
+          title="立即发送：现在马上发一次。在下面勾选好友后点「一键发送」或「续火花表情」立刻发出，不按时间跑，也不会改动你的定时设置。">
+          ⚡ 立即发送
+        </button>
+      </div>
       <div class="topbar-right">
         <button id="topbar-login-btn" class="btn primary hidden">＋ 扫码登录</button>
         <select id="account-select" title="当前账号"></select>
@@ -120,30 +130,33 @@
       <div class="panel form-grid cfg-compact">
         <div class="cfg-head">
           <h3>⏰ 定时与发送设置<span class="muted" style="font-size:12px;font-weight:500">（保存后实时生效，每个抖音号各一套）</span></h3>
-          <button id="cfg-save-btn" class="btn primary">保存设置（实时生效）</button>
+          <button id="cfg-save-btn" class="btn primary schedule-only">保存设置（实时生效）</button>
         </div>
-        <label>定时时间
+        <p class="muted now-only" style="grid-column:1/-1;margin:0 0 4px;font-size:12.5px;line-height:1.85">
+          ⚡ <b>立即发送模式</b>：在下面「火花好友」里勾选要发的人，点「📤 一键发送」或「🔥 续火花表情」马上发出；不按时间跑，也不影响你的定时设置。
+        </p>
+        <label class="schedule-only">定时时间
           <input id="cfg-time" type="time">
         </label>
-        <label>发送方式
+        <label class="schedule-only">发送方式
           <select id="cfg-send-mode">
             <option value="text">文字文案（文案池随机）</option>
             <option value="emoji">续火花表情（点表情包发送）</option>
           </select>
         </label>
-        <label>随机浮动（分钟）
+        <label class="schedule-only">随机浮动（分钟）
           <input id="cfg-jitter" type="number" min="0" max="180">
         </label>
-        <label>发送间隔下限（分钟）
+        <label class="schedule-only">发送间隔下限（分钟）
           <input id="cfg-gap-min" type="number" min="1" max="60">
         </label>
-        <label>发送间隔上限（分钟）
+        <label class="schedule-only">发送间隔上限（分钟）
           <input id="cfg-gap-max" type="number" min="1" max="60">
         </label>
-        <label title="一键发送时每两个人之间的等待秒数；保留两位小数，0 表示不等待">一键发送间隔（秒/人）
+        <label class="now-only" title="一键发送时每两个人之间的等待秒数；保留两位小数，0 表示不等待">一键发送间隔（秒/人）
           <input id="quick-gap" class="quick-gap" type="number" min="0" max="60" step="0.01" value="3.00">
         </label>
-        <label style="grid-column:1/-1">发送文案（每行一条，随机挑一条发；发送方式选「续火花表情」时可留空）
+        <label class="schedule-only" style="grid-column:1/-1">发送文案（每行一条，随机挑一条发；发送方式选「续火花表情」时可留空）
           <textarea id="cfg-messages" rows="2"></textarea>
         </label>
       </div>
@@ -177,6 +190,6 @@
   </main>
 </div>
 
-<script src="/static/app.js?v=20261228f"></script>
+<script src="/static/app.js?v=20261228g"></script>
 </body>
 </html>

@@ -149,6 +149,17 @@ body{
   background:linear-gradient(90deg,var(--ember),var(--ember2));
 }
 .topbar-right{display:flex;gap:10px;align-items:center}
+
+/* 好友页：定时发送 / 立即发送 分段切换 */
+.seg{display:inline-flex;align-items:center;gap:2px;padding:3px;background:var(--panel-soft);border:1px solid var(--border);border-radius:999px}
+.seg-btn{
+  border:none;background:transparent;color:var(--muted);font-family:inherit;font-size:13px;font-weight:600;
+  padding:7px 14px;border-radius:999px;cursor:pointer;white-space:nowrap;transition:background .18s ease,color .18s ease,box-shadow .18s ease;
+}
+.seg-btn:hover{color:var(--text)}
+.seg-btn.active{background:#fff;color:var(--text);box-shadow:0 2px 8px rgba(0,0,0,.1)}
+#view-friends.mode-schedule .now-only{display:none!important}
+#view-friends.mode-now .schedule-only{display:none!important}
 select,input[type=text],input[type=time],input[type=number]{
   background:var(--panel-soft);border:1px solid var(--border);color:var(--text);
   border-radius:10px;padding:9px 12px;font-size:14px;font-family:inherit;
