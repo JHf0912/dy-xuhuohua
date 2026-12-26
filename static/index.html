@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>火花管家 dy-xuhuohua</title>
-<link rel="stylesheet" href="/static/app.css?v=20261228j">
+<link rel="stylesheet" href="/static/app.css?v=20261228k">
 </head>
 <body>
 
@@ -156,18 +156,23 @@
         <label class="schedule-only" style="grid-column:1/-1">发送文案（每行一条，随机挑一条发；发送方式选「续火花表情」时可留空）
           <textarea id="cfg-messages" rows="2"></textarea>
         </label>
-      </div>
-
-      <div class="panel">
-        <h3>💬 火花好友</h3>
-        <div class="row" style="margin-bottom:12px">
-          <button id="sync-btn" class="btn primary">🚀 同步联系人</button>
-          <button id="auto-select-btn" class="btn">✨ 一键勾选火花好友</button>
-          <button id="save-select-btn" class="btn warn">💾 保存勾选</button>
-          <span id="friend-count" class="muted"></span>
+        <div class="quick-send-row" style="grid-column:1/-1">
+          <span class="qsl">✉️ 立即发送</span>
           <input id="quick-msg" class="quick-msg" type="text" placeholder="输入要发送的文字（自动保存）">
           <button id="quick-send-btn" class="btn primary">📤 一键发送</button>
           <button id="quick-emoji-btn" class="btn warn" title="给勾选的好友每人发一个「续火花」表情包">🔥 续火花表情</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="friends-head">
+          <h3>💬 火花好友</h3>
+          <div class="friends-actions">
+            <button id="sync-btn" class="btn primary sm">🚀 同步联系人</button>
+            <button id="auto-select-btn" class="btn sm">✨ 一键勾选火花好友</button>
+            <button id="save-select-btn" class="btn warn sm">💾 保存勾选</button>
+            <span id="friend-count" class="muted"></span>
+          </div>
         </div>
         <div class="friends-body">
           <div id="friend-tabs" class="friend-tabs"></div>
@@ -189,6 +194,6 @@
   </main>
 </div>
 
-<script src="/static/app.js?v=20261228j"></script>
+<script src="/static/app.js?v=20261228k"></script>
 </body>
 </html>

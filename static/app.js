@@ -413,6 +413,14 @@ async function saveSelection() {
 }
 
 /* ---------- 配置 ---------- */
+/* 发送方式=续火花表情时，隐藏「发文字」的输入框和「一键发送」 */
+function applySendModeClass(mode) {
+  const v = $("view-friends");
+  if (!v) return;
+  v.classList.toggle("send-emoji", mode === "emoji");
+  v.classList.toggle("send-text", mode !== "emoji");
+}
+
 async function loadConfig() {
   const c = await api("/api/config");
   $("cfg-time").value = c.schedule_time || "21:00";
@@ -421,6 +429,7 @@ async function loadConfig() {
   $("cfg-gap-min").value = c.send_gap_min;
   $("cfg-gap-max").value = c.send_gap_max;
   $("cfg-messages").value = (c.messages || []).join("\n");
+  applySendModeClass(c.send_mode || "text");
 }
 
 async function saveConfig() {
@@ -433,6 +442,7 @@ async function saveConfig() {
     messages: $("cfg-messages").value.split("\n").map((s) => s.trim()).filter(Boolean),
   };
   await api("/api/config", { method: "PUT", body: JSON.stringify(body) });
+  applySendModeClass($("cfg-send-mode").value);
   toast("设置已保存，定时任务已重排");
 }
 
@@ -546,6 +556,7 @@ $("quick-emoji-btn").onclick = async () => {
 };
 
 $("cfg-save-btn").onclick = saveConfig;
+$("cfg-send-mode").addEventListener("change", () => applySendModeClass($("cfg-send-mode").value));
 $("logs-refresh-btn").onclick = loadLogs;
 $("logs-auto").onchange = (e) => {
   if (e.target.checked) window.__logTimer = setInterval(() => { if (!$("view-logs").classList.contains("hidden")) loadLogs(); }, 4000);
