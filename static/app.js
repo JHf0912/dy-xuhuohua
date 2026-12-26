@@ -87,6 +87,9 @@ function switchView(name) {
   if (tl) tl.classList.toggle("hidden", name !== "accounts");
   const tabs = $("send-mode-tabs");
   if (tabs) tabs.classList.toggle("hidden", name !== "friends");
+  // 账号下拉只在「好友」「日志」页显示（这两页按账号切换内容）
+  const accSel = $("account-select");
+  if (accSel) accSel.classList.toggle("hidden", !["friends", "logs"].includes(name));
   if (name === "logs") loadLogs();
   if (name === "friends") { applyFriendsMode(friendsSendMode); loadFriends(); loadConfig().catch(() => {}); }
   if (name === "accounts") loadAccounts();
