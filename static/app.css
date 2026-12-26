@@ -269,6 +269,16 @@ tbody tr:hover{background:var(--panel-soft)}
   background:linear-gradient(135deg,var(--yellow-soft),var(--cyan-soft));
   border-color:transparent;color:var(--text);font-weight:700;
 }
+/* 好友筛选：竖向侧栏 */
+.friends-body{display:grid;grid-template-columns:118px minmax(0,1fr);gap:14px;align-items:start}
+.friends-body .friend-tabs{display:flex;flex-direction:column;gap:8px;margin:0}
+.friends-body .friend-tab{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;border-radius:14px;padding:9px 12px;text-align:left}
+.friends-body .friend-tab b{margin-left:0}
+@media (max-width:820px){
+  .friends-body{grid-template-columns:1fr}
+  .friends-body .friend-tabs{flex-direction:row;flex-wrap:wrap}
+  .friends-body .friend-tab{width:auto}
+}
 .friend-row .days-rekindle{color:#7a6421;background:var(--yellow-soft);border-color:rgba(180,150,50,.35)}
 .friend-row .days-expiring{color:#a2392c;background:#fdecec;border-color:rgba(201,74,58,.3)}
 .quick-msg{
