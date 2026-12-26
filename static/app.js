@@ -174,19 +174,17 @@ async function loadAccounts() {
 /* ---------- 扫码登录（账号页内） ---------- */
 async function startQrLogin(target) {
   loginTarget = target || null;
-  const split = document.querySelector(".acc-split");
-  if (split) split.classList.add("expanded");
   $("qr-side").classList.remove("hidden");
   $("qr-img").removeAttribute("src");
   $("qr-img").classList.add("hidden");
   $("qr-loading").classList.remove("hidden");
   $("qr-status").textContent = "正在打开抖音登录页…（约 20~40 秒）";
-  document.querySelectorAll("#topbar-login-btn,#acc-add-btn,#acc-empty-btn").forEach((b) => { b.disabled = true; });
+  document.querySelectorAll("#topbar-login-btn,#acc-empty-btn").forEach((b) => { b.disabled = true; });
   try {
     await api("/api/login/start", { method: "POST", body: "{}", headers: loginHeaders() });
   } catch (e) {
     $("qr-status").textContent = "❌ 启动失败：" + e.message;
-    document.querySelectorAll("#topbar-login-btn,#acc-add-btn,#acc-empty-btn").forEach((b) => { b.disabled = false; });
+    document.querySelectorAll("#topbar-login-btn,#acc-empty-btn").forEach((b) => { b.disabled = false; });
     return;
   }
   if (qrPollTimer) clearInterval(qrPollTimer);
@@ -204,7 +202,7 @@ async function startQrLogin(target) {
       if (["success", "expired", "failed", "cancelled"].includes(st.status)) {
         clearInterval(qrPollTimer);
         qrPollTimer = null;
-        document.querySelectorAll("#topbar-login-btn,#acc-add-btn,#acc-empty-btn").forEach((b) => { b.disabled = false; });
+        document.querySelectorAll("#topbar-login-btn,#acc-empty-btn").forEach((b) => { b.disabled = false; });
         if (st.status === "success") {
           $("qr-status").textContent = "✅ " + (st.message || "登录成功！");
           if (st.account && st.account.id) {
@@ -215,7 +213,6 @@ async function startQrLogin(target) {
             loadAccounts();
             loadStatus().catch(() => {});
             $("qr-side").classList.add("hidden");
-            if (split) split.classList.remove("expanded");
           }, 600);
         } else if (st.status === "failed") {
           $("qr-status").textContent = "❌ " + (st.error || st.message || "登录失败");
@@ -446,16 +443,14 @@ $("accounts-table").addEventListener("click", async (e) => {
 });
 
 $("topbar-login-btn").onclick = () => startQrLogin(null);
-$("acc-add-btn").onclick = () => startQrLogin(null);
 $("acc-empty-btn").onclick = () => startQrLogin(null);
 $("qr-cancel-btn").onclick = async () => {
   if (qrPollTimer) { clearInterval(qrPollTimer); qrPollTimer = null; }
   $("qr-side").classList.add("hidden");
-  const split = document.querySelector(".acc-split");
-  if (split) split.classList.remove("expanded");
-  document.querySelectorAll("#topbar-login-btn,#acc-add-btn,#acc-empty-btn").forEach((b) => { b.disabled = false; });
+  document.querySelectorAll("#topbar-login-btn,#acc-empty-btn").forEach((b) => { b.disabled = false; });
   try { await api("/api/login/cancel", { method: "POST", body: "{}", headers: loginHeaders() }); } catch (e) { /* ignore */ }
 };
+$("qr-close-btn").onclick = () => $("qr-cancel-btn").click();
 
 $("sync-btn").onclick = async () => {
   const r = await api("/api/friends/sync", { method: "POST", body: "{}" });
