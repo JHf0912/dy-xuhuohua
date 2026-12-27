@@ -49,12 +49,20 @@ export TZ="${TZ:-Asia/Shanghai}"
 [ -n "$PORT_ARG" ] && export PORT="$PORT_ARG"
 [ -n "$HOST_ARG" ] && export HOST="$HOST_ARG"
 
-# ---- 2. 首次运行：建虚拟环境 + 装依赖 ----
+# ---- 2. 建虚拟环境 + 装依赖 ----
 if [ ! -x "$ROOT/.venv/bin/python" ]; then
   echo "[火花管家] 未找到 .venv，开始创建虚拟环境（首次会慢几分钟）…"
   python3 -m venv "$ROOT/.venv"
-  "$ROOT/.venv/bin/pip" install -q --upgrade pip
-  "$ROOT/.venv/bin/pip" install -q -r "$ROOT/requirements.txt"
+fi
+
+# 虚拟环境在、但依赖没装（比如上次安装中断）→ 补装
+if ! "$ROOT/.venv/bin/python" -c "import fastapi, uvicorn, playwright, apscheduler, dotenv, pydantic, requests" >/dev/null 2>&1; then
+  echo "[火花管家] 安装 Python 依赖到 .venv …"
+  "$ROOT/.venv/bin/python" -m pip install -q --upgrade pip
+  "$ROOT/.venv/bin/python" -m pip install -q -r "$ROOT/requirements.txt" || {
+    echo "[火花管家] 依赖安装失败，可手动重试：$ROOT/.venv/bin/python -m pip install -r $ROOT/requirements.txt"
+    exit 1
+  }
 fi
 
 # ---- 3. 首次运行：装 Chromium 内核 ----
