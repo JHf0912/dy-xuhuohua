@@ -379,6 +379,7 @@ def _session_worker(aid: str, stop_flag: threading.Event) -> None:
         deadline = time.time() + SESSION_TIMEOUT
         refresh_count = 0
         verify_seen = False
+        verify_passed_at = None
         scanned_notified = False
         polls = 0
         while time.time() < deadline:
@@ -410,16 +411,29 @@ def _session_worker(aid: str, stop_flag: threading.Event) -> None:
                 logger.info("[%s] 扫码登录成功：%s", aid, message)
                 return
 
+            # 验证码提交后长时间没拿到登录 Cookie → 不再干等，直接说清楚
+            if verify_passed_at and time.time() - verify_passed_at > 60:
+                _dump_debug(page, aid, "no_cookie_after_verify")
+                raise RuntimeError("验证已提交，但抖音没有放行这次登录（可能被风控），请重新发起扫码")
+
             polls += 1
             if polls % 10 == 0:
                 names = ",".join(sorted({c.get("name", "") for c in cookies if c.get("name")}))
                 logger.info("[%s] 等待扫码确认中，当前 Cookie：%s", aid, names or "无")
+            if polls % 4 == 0:
+                try:  # 留一张实时截图，卡住时可直接看页面长什么样
+                    page.screenshot(path=str(settings.account_dir(aid) / "login_live.png"), timeout=5000)
+                except Exception:
+                    pass
 
             # 1) 二次安全验证（抖音风控 2046）：自动走短信验证，网页里输入验证码，不用重新扫码
             if _has_second_verify(page):
+                verify_passed_at = None
                 if not verify_seen:
                     verify_seen = True
                     logger.info("[%s] 检测到二次安全验证页面", aid)
+                    _dump_debug(page, aid, "verify")
+                    _log_visible_controls(page, aid)
                     _click_text(page, ["接收短信验证码", "短信验证", "验证码验证", "使用短信验证", "使用手机验证码"])
                     page.wait_for_timeout(1200)
                     has_input = _has_code_input(page)
@@ -438,8 +452,26 @@ def _session_worker(aid: str, stop_flag: threading.Event) -> None:
                 code = _take_code(aid)
                 if code:
                     ok = _fill_code(page, code)
-                    _set(aid, message="验证码已提交，正在登录…" if ok else "验证码没填进去，请重新输入")
-                    logger.info("[%s] 提交验证码：%s", aid, "ok" if ok else "fail")
+                    if ok:
+                        page.wait_for_timeout(5000)
+                        try:
+                            ck = sorted({c.get("name", "") for c in context.cookies() if c.get("name")})
+                            logger.info("[%s] 提交验证码后 URL=%s cookies=%s", aid, page.url, ",".join(ck))
+                        except Exception:
+                            pass
+                        if _has_second_verify(page):
+                            _set(aid, status="need_code", message="验证码没通过或没提交成功，请重新输入")
+                            logger.info("[%s] 验证码提交后验证页仍在", aid)
+                            _log_visible_controls(page, aid)
+                            _dump_debug(page, aid, "after_code_fail")
+                        else:
+                            verify_passed_at = time.time()
+                            _set(aid, status="waiting_verify", message="验证码已通过，正在登录…")
+                            logger.info("[%s] 验证码提交后验证页已消失", aid)
+                            _dump_debug(page, aid, "after_code_ok")
+                    else:
+                        _set(aid, status="need_code", message="没找到验证码输入框，请重新输入")
+                        logger.info("[%s] 提交验证码失败：没找到输入框", aid)
                 page.wait_for_timeout(1500)
                 continue
 
@@ -534,58 +566,164 @@ def _click_text(page, texts: list[str], exact: bool = False) -> bool:
     return False
 
 
-_CODE_INPUT_SELECTORS = [
-    'input[type="tel"]',
-    'input[inputmode="numeric"]',
-    'input[autocomplete="one-time-code"]',
-    'input[maxlength="6"]',
-    'input[maxlength="5"]',
-    'input[maxlength="4"]',
-    'input[name*="code"]',
+_VERIFY_SCOPE_SELECTORS = [
+    "#uc-second-verify",
+    "[class*='second_verify_mask']",
+    "[class*='face_auth_mask']",
+    ".vc-second-valid-container",
+    ".vc-second-valid-mask",
 ]
+_SUBMIT_WORDS = ("验证", "确认", "确定", "提交", "下一步", "完成", "登录")
+
+
+def _verify_scope(ctx):
+    """二次验证弹层里最外层的可见容器；不在验证流程时返回 None。"""
+    for sel in _VERIFY_SCOPE_SELECTORS:
+        try:
+            loc = ctx.locator(sel)
+            for i in range(min(loc.count(), 3)):
+                el = loc.nth(i)
+                if el.is_visible():
+                    return el
+        except Exception:
+            continue
+    return None
+
+
+def _find_code_input(ctx):
+    """在验证弹层（没有则整页）里找验证码输入框。"""
+    scope = _verify_scope(ctx) or ctx
+    try:
+        inputs = scope.locator("input")
+        n = inputs.count()
+    except Exception:
+        return None
+    for i in range(min(n, 20)):
+        el = inputs.nth(i)
+        try:
+            if not el.is_visible():
+                continue
+            typ = (el.get_attribute("type") or "").lower()
+            im = (el.get_attribute("inputmode") or "").lower()
+            ml = el.get_attribute("maxlength") or ""
+            nm = (el.get_attribute("name") or "").lower()
+            ph = el.get_attribute("placeholder") or ""
+            if typ == "tel" or im == "numeric" or "code" in nm or "验证码" in ph:
+                return el
+            if ml.isdigit() and 4 <= int(ml) <= 6:
+                return el
+        except Exception:
+            continue
+    return None
 
 
 def _has_code_input(page) -> bool:
     for ctx in _iter_pages(page):
-        for sel in _CODE_INPUT_SELECTORS:
-            try:
-                loc = ctx.locator(sel)
-                for i in range(min(loc.count(), 4)):
-                    if loc.nth(i).is_visible():
-                        return True
-            except Exception:
-                continue
+        if _find_code_input(ctx):
+            return True
     return False
 
 
 def _fill_code(page, code: str) -> bool:
-    """把验证码填进二次验证页面的输入框并提交。"""
+    """把验证码填进二次验证页面的输入框，并点它所在弹层里的提交按钮。"""
     for ctx in _iter_pages(page):
-        for sel in _CODE_INPUT_SELECTORS:
+        el = _find_code_input(ctx)
+        if el is None:
+            continue
+        try:
+            el.click(timeout=1500)
+        except Exception:
+            pass
+        try:
+            el.fill(str(code), timeout=3000)
+        except Exception:
+            continue
+        page.wait_for_timeout(350)  # 等 React 收到 onChange、按钮解除 disabled
+        scope = _verify_scope(ctx) or ctx
+        best = None
+        best_rank = 99
+        try:
+            btns = scope.locator(
+                "button, [role='button'], a, div[class*='uc-ui-button'], "
+                "span[class*='uc-ui-button'], div[class*='btn'], span[class*='btn']"
+            )
+            for i in range(min(btns.count(), 40)):
+                b = btns.nth(i)
+                if not b.is_visible():
+                    continue
+                txt = (b.inner_text() or "").strip()
+                if not txt or len(txt) > 8:
+                    continue
+                if any(x in txt for x in ("获取", "发送", "重新", "取消", "返回", "关闭")):
+                    continue
+                cls = b.get_attribute("class") or ""
+                if "disabled" in cls:
+                    continue
+                if txt in ("验证", "确认", "确定", "提交", "完成", "Verify", "下一步"):
+                    rank = 0
+                elif any(w in txt for w in _SUBMIT_WORDS):
+                    rank = 1
+                else:
+                    continue
+                if rank < best_rank:
+                    best, best_rank = b, rank
+                    if rank == 0:
+                        break
+        except Exception:
+            pass
+        if best is not None:
             try:
-                loc = ctx.locator(sel)
-                for i in range(min(loc.count(), 4)):
-                    el = loc.nth(i)
-                    if not el.is_visible():
-                        continue
-                    el.fill(str(code), timeout=3000)
-                    for t in ["验证", "确认", "确定", "登录", "提交", "下一步"]:
-                        try:
-                            btn = ctx.get_by_text(t, exact=True)
-                            for j in range(min(btn.count(), 3)):
-                                if btn.nth(j).is_visible():
-                                    btn.nth(j).click(timeout=2000)
-                                    return True
-                        except Exception:
-                            pass
-                    try:
-                        el.press("Enter")
-                        return True
-                    except Exception:
-                        pass
+                best.click(timeout=2500)
+                return True
             except Exception:
-                continue
+                pass
+        try:
+            el.press("Enter")
+            return True
+        except Exception:
+            pass
+        return False
     return False
+
+
+def _dump_debug(page, aid: str, tag: str) -> None:
+    """把当前的登录页面截图 + HTML 存到账号目录，方便排查验证码卡住。"""
+    try:
+        d = settings.account_dir(aid)
+        (d / f"login_debug_{tag}.html").write_text(page.content(), encoding="utf-8")
+        page.screenshot(path=str(d / f"login_debug_{tag}.png"), timeout=8000)
+        logger.info("[%s] 已保存登录诊断文件：%s", aid, tag)
+    except Exception as exc:
+        logger.debug("保存登录诊断失败：%s", exc)
+
+
+def _log_visible_controls(page, aid: str) -> None:
+    """记录验证页面上可见的输入框/按钮，便于判断验证码填到了哪里。"""
+    try:
+        info = page.evaluate(
+            """
+            () => {
+                const vis = (e) => {
+                    const r = e.getBoundingClientRect();
+                    return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== "hidden";
+                };
+                return [...document.querySelectorAll("input,button,a")]
+                    .filter(vis)
+                    .slice(0, 40)
+                    .map((e) => ({
+                        tag: e.tagName,
+                        id: e.id || "",
+                        cls: String(e.className || "").slice(0, 60),
+                        type: e.getAttribute("type") || "",
+                        ph: e.getAttribute("placeholder") || "",
+                        txt: (e.innerText || "").trim().slice(0, 20),
+                    }));
+            }
+            """
+        )
+        logger.info("[%s] 验证页可见控件：%s", aid, info)
+    except Exception as exc:
+        logger.debug("读取验证页控件失败：%s", exc)
 
 
 def _has_second_verify(page) -> bool:
