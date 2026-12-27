@@ -250,6 +250,8 @@ tbody tr:hover{background:var(--panel-soft)}
 #view-friends.send-emoji #quick-msg,
 #view-friends.send-emoji #quick-send-btn{display:none!important}
 #view-friends.send-text #quick-emoji-btn{display:none!important}
+/* 定时发送：发送方式=续火花表情时，不显示「发送文案」文本框 */
+#view-friends.send-emoji .cfg-messages-label{display:none!important}
 /* 立即发送模式：发送方式 / 一键发送间隔 / 发送按钮 同一行，发送内容单独下一行 */
 #view-friends.mode-now .cfg-compact{grid-template-columns:170px 170px minmax(0,1fr) auto;align-items:end}
 #view-friends.mode-now .cfg-head,
