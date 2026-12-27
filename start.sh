@@ -55,6 +55,18 @@ if [ ! -x "$ROOT/.venv/bin/python" ]; then
   python3 -m venv "$ROOT/.venv"
 fi
 
+# 有的系统没装 python3-venv，建出来的 .venv 里没有 pip → 先试着 ensurepip 修一下
+if ! "$ROOT/.venv/bin/python" -m pip --version >/dev/null 2>&1; then
+  echo "[火花管家] .venv 里没有 pip，尝试修复（ensurepip）…"
+  "$ROOT/.venv/bin/python" -m ensurepip --upgrade >/dev/null 2>&1 || true
+fi
+if ! "$ROOT/.venv/bin/python" -m pip --version >/dev/null 2>&1; then
+  echo "[火花管家] .venv 里没有 pip。请先安装 venv 支持，再删掉 .venv 重新运行："
+  echo "           sudo apt install -y python3-venv python3-pip"
+  echo "           rm -rf $ROOT/.venv && ./start.sh --headless"
+  exit 1
+fi
+
 # 虚拟环境在、但依赖没装（比如上次安装中断）→ 补装
 if ! "$ROOT/.venv/bin/python" -c "import fastapi, uvicorn, playwright, apscheduler, dotenv, pydantic, requests" >/dev/null 2>&1; then
   echo "[火花管家] 安装 Python 依赖到 .venv …"
