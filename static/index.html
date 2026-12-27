@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>火花管家 dy-xuhuohua</title>
-<link rel="stylesheet" href="/static/app.css?v=20261228o">
+<link rel="stylesheet" href="/static/app.css?v=20261228p">
 </head>
 <body>
 
@@ -95,9 +95,16 @@
         <div class="panel acc-main">
           <div class="acc-head">
             <h3>我的抖音号 <span id="acc-count" class="muted" style="font-size:12.5px;font-weight:600"></span></h3>
+            <div class="acc-batch">
+              <button id="acc-enable-sel" class="btn sm">启用定时（选中）</button>
+              <button id="acc-disable-sel" class="btn sm">停用定时（选中）</button>
+            </div>
           </div>
           <table id="accounts-table">
-            <thead><tr><th>账号</th><th>抖音号</th><th>登录状态</th><th>火花好友</th><th>定时</th><th>操作</th></tr></thead>
+            <thead><tr>
+              <th class="acc-chk"><input type="checkbox" id="acc-select-all" title="全选"></th>
+              <th>账号</th><th>抖音号</th><th>登录状态</th><th>火花好友</th><th>定时发送</th><th>操作</th>
+            </tr></thead>
             <tbody></tbody>
           </table>
           <div id="acc-empty" class="acc-empty hidden">
@@ -197,6 +204,6 @@
   </main>
 </div>
 
-<script src="/static/app.js?v=20261228o"></script>
+<script src="/static/app.js?v=20261228p"></script>
 </body>
 </html>

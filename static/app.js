@@ -206,25 +206,29 @@ async function loadAccounts() {
         ? '<span class="tag green">已登录</span>'
         : '<span class="tag red">登录已失效</span>';
       const timerOn = !!a.enabled;
-      const timer =
-        timerOn
-          ? `<span class="tag green">● 已开启 · ${a.schedule_time || "21:00"}</span>`
-          : '<span class="tag red">○ 已关闭</span>';
       return `
     <tr>
+      <td class="acc-chk"><input type="checkbox" class="acc-pick" data-id="${a.id}"></td>
       <td><div class="acc-user">${accAvatar(a.nickname, a.id)}<span class="nick">${a.nickname || a.id}</span></div></td>
       <td style="font-family:var(--font-m)">${a.douyin_id || "—"}</td>
       <td>${status}</td>
       <td>${a.friends_count || 0} 人</td>
-      <td>${timer}</td>
       <td>
-        <button class="btn" data-relogin="${a.id}">${a.logged_in ? "重新扫码" : "去扫码"}</button>
-        <button class="btn timer-toggle ${a.enabled ? "timer-on" : "timer-off"}" data-toggle="${a.id}" data-on="${a.enabled}">${a.enabled ? "已启用 · 点此停用" : "已停用 · 点此启用"}</button>
-        <button class="btn danger" data-del="${a.id}">移除</button>
+        <label class="timer-switch ${timerOn ? "on" : ""}" title="${timerOn ? "点击关闭定时发送" : "点击开启定时发送"}">
+          <input type="checkbox" data-toggle="${a.id}" ${timerOn ? "checked" : ""}>
+          <span class="ts-track"><span class="ts-thumb"></span></span>
+          <span class="ts-text">${timerOn ? "已启动" : "已关闭"}</span>
+        </label>
+      </td>
+      <td class="acc-ops">
+        <button class="btn sm" data-relogin="${a.id}">${a.logged_in ? "重新扫码" : "去扫码"}</button>
+        <button class="btn danger sm" data-del="${a.id}">移除</button>
       </td>
     </tr>`;
     })
     .join("");
+  const allBox = $("acc-select-all");
+  if (allBox) allBox.checked = false;
 }
 
 /* ---------- 扫码登录（账号页内） ---------- */
@@ -489,9 +493,6 @@ $("accounts-table").addEventListener("click", async (e) => {
   if (!btn) return;
   if (btn.dataset.relogin) {
     startQrLogin(btn.dataset.relogin);
-  } else if (btn.dataset.toggle) {
-    await api(`/api/accounts/${btn.dataset.toggle}/toggle`, { method: "POST", body: JSON.stringify({ enabled: btn.dataset.on === "false" }) });
-    loadAccounts(); loadStatus();
   } else if (btn.dataset.del) {
     if (confirm("确认移除这个抖音号？登录态与好友数据会归档保留。")) {
       await api(`/api/accounts/${btn.dataset.del}`, { method: "DELETE" });
@@ -500,6 +501,47 @@ $("accounts-table").addEventListener("click", async (e) => {
     }
   }
 });
+
+$("accounts-table").addEventListener("change", async (e) => {
+  const t = e.target;
+  if (t.classList && t.classList.contains("acc-pick")) {
+    syncAccSelectAll();
+    return;
+  }
+  if (t.matches && t.matches("input[data-toggle]")) {
+    try {
+      await api(`/api/accounts/${t.dataset.toggle}/toggle`, { method: "POST", body: JSON.stringify({ enabled: t.checked }) });
+      toast(t.checked ? "已启用定时发送" : "已停用定时发送");
+    } catch (err) {
+      toast("操作失败：" + err.message, true);
+    }
+    loadAccounts(); loadStatus();
+  }
+});
+
+function accPickedIds() {
+  return Array.from(document.querySelectorAll("#accounts-table .acc-pick:checked")).map((c) => c.dataset.id);
+}
+function syncAccSelectAll() {
+  const boxes = Array.from(document.querySelectorAll("#accounts-table .acc-pick"));
+  const all = $("acc-select-all");
+  if (all) all.checked = boxes.length > 0 && boxes.every((b) => b.checked);
+}
+$("acc-select-all").addEventListener("change", (e) => {
+  document.querySelectorAll("#accounts-table .acc-pick").forEach((c) => { c.checked = e.target.checked; });
+});
+async function batchToggle(enabled) {
+  const ids = accPickedIds();
+  if (!ids.length) { toast("先勾选账号", true); return; }
+  if (ids.length > 1 && !confirm(`${enabled ? "启用" : "停用"} ${ids.length} 个账号的定时发送？`)) return;
+  for (const id of ids) {
+    try { await api(`/api/accounts/${id}/toggle`, { method: "POST", body: JSON.stringify({ enabled }) }); } catch (e) { /* ignore */ }
+  }
+  toast(`已${enabled ? "启用" : "停用"} ${ids.length} 个账号的定时发送`);
+  loadAccounts(); loadStatus();
+}
+$("acc-enable-sel").onclick = () => batchToggle(true);
+$("acc-disable-sel").onclick = () => batchToggle(false);
 
 $("topbar-login-btn").onclick = () => startQrLogin(null);
 $("acc-empty-btn").onclick = () => startQrLogin(null);
