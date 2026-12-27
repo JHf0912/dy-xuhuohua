@@ -249,6 +249,7 @@ tbody tr:hover{background:var(--panel-soft)}
 /* 发送方式=续火花表情时，隐藏「发文字」那套（输入框 + 一键发送） */
 #view-friends.send-emoji #quick-msg,
 #view-friends.send-emoji #quick-send-btn{display:none!important}
+#view-friends.send-text #quick-emoji-btn{display:none!important}
 .friend-row{
   display:flex;align-items:center;gap:14px;
   background:#fff;border:1px solid var(--border);border-radius:14px;padding:12px 16px;

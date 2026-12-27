@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>火花管家 dy-xuhuohua</title>
-<link rel="stylesheet" href="/static/app.css?v=20261228k">
+<link rel="stylesheet" href="/static/app.css?v=20261228l">
 </head>
 <body>
 
@@ -126,19 +126,22 @@
     <section id="view-friends" class="view hidden">
       <div class="panel form-grid cfg-compact">
         <div class="cfg-head">
-          <h3>⏰ 定时与发送设置<span class="muted" style="font-size:12px;font-weight:500">（保存后实时生效，每个抖音号各一套）</span></h3>
+          <h3>
+            <span class="schedule-only">⏰ 定时与发送设置<span class="muted" style="font-size:12px;font-weight:500">（保存后实时生效，每个抖音号各一套）</span></span>
+            <span class="now-only">⚡ 立即发送</span>
+          </h3>
           <button id="cfg-save-btn" class="btn primary schedule-only">保存设置（实时生效）</button>
         </div>
         <p class="muted now-only" style="grid-column:1/-1;margin:0 0 4px;font-size:12.5px;line-height:1.85">
-          ⚡ <b>立即发送模式</b>：在下面「火花好友」里勾选要发的人，点「📤 一键发送」或「🔥 续火花表情」马上发出；不按时间跑，也不影响你的定时设置。
+          在下面「火花好友」里勾选要发的人，选好发送方式后点对应按钮马上发出；不按时间跑，也不影响你的定时设置。
         </p>
         <label class="schedule-only">定时时间
           <input id="cfg-time" type="time">
         </label>
-        <label class="schedule-only">发送方式
+        <label>发送方式
           <select id="cfg-send-mode">
-            <option value="text">文字文案（文案池随机）</option>
-            <option value="emoji">续火花表情（点表情包发送）</option>
+            <option value="text">文字</option>
+            <option value="emoji">续火花表情</option>
           </select>
         </label>
         <label class="schedule-only">随机浮动（分钟）
@@ -156,8 +159,8 @@
         <label class="schedule-only" style="grid-column:1/-1">发送文案（每行一条，随机挑一条发；发送方式选「续火花表情」时可留空）
           <textarea id="cfg-messages" rows="2"></textarea>
         </label>
-        <div class="quick-send-row" style="grid-column:1/-1">
-          <span class="qsl">✉️ 立即发送</span>
+        <div class="quick-send-row now-only" style="grid-column:1/-1">
+          <span class="qsl">发送内容</span>
           <input id="quick-msg" class="quick-msg" type="text" placeholder="输入要发送的文字（自动保存）">
           <button id="quick-send-btn" class="btn primary">📤 一键发送</button>
           <button id="quick-emoji-btn" class="btn warn" title="给勾选的好友每人发一个「续火花」表情包">🔥 续火花表情</button>
@@ -194,6 +197,6 @@
   </main>
 </div>
 
-<script src="/static/app.js?v=20261228k"></script>
+<script src="/static/app.js?v=20261228l"></script>
 </body>
 </html>
