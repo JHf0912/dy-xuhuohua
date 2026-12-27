@@ -195,6 +195,7 @@ dy-xuhuohua/
 | 扫码登录报 EPERM（临时目录无权访问） | 用 `.\start.ps1` 启动，临时目录会切到 `.cache\tmp` |
 | `Executable doesn't exist ... ms-playwright` | 还没装浏览器内核，执行 `.\setup.ps1` 或 `.venv/bin/python -m playwright install chromium` |
 | 登录失效 / 提示未登录 | 「👥 账号」页对那个号点「重新扫码」 |
+| 扫码时 `BrowserType.launch: Target page, context or browser has been closed` | Chromium 缺系统库 → `sudo .venv/bin/python -m playwright install-deps chromium`，装完重启服务 |
 | 想换访问令牌 | 改 `.env` 里的 `AUTH_TOKEN` 后重启服务 |
 | 定时开关在哪 | 「👥 账号」页每行的「定时发送」滑块 |
 
