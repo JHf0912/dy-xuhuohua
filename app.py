@@ -89,6 +89,10 @@ class TokenBody(BaseModel):
     token: str
 
 
+class CodeBody(BaseModel):
+    code: str = ""
+
+
 class AccountBody(BaseModel):
     name: str
 
@@ -205,6 +209,12 @@ def login_status(account: dict | None = Depends(optional_account)):
 @app.post("/api/login/cancel", dependencies=[Depends(require_token)])
 def login_cancel(account: dict | None = Depends(optional_account)):
     return login.cancel(account["id"] if account else login.NEW_ACCOUNT_SLOT)
+
+
+@app.post("/api/login/code", dependencies=[Depends(require_token)])
+def login_code(body: CodeBody, account: dict | None = Depends(optional_account)):
+    """二次安全验证时，提交手机收到的短信验证码。"""
+    return login.submit_code(account["id"] if account else login.NEW_ACCOUNT_SLOT, body.code)
 
 
 # ---------- 好友 ----------

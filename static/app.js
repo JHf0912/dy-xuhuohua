@@ -243,6 +243,8 @@ async function startQrLogin(target) {
   $("qr-img").removeAttribute("src");
   $("qr-img").classList.add("hidden");
   $("qr-loading").classList.remove("hidden");
+  $("qr-code-row").classList.add("hidden");
+  $("qr-code-input").value = "";
   $("qr-status").textContent = "正在打开抖音登录页…（约 20~40 秒）";
   document.querySelectorAll("#topbar-login-btn,#acc-empty-btn").forEach((b) => { b.disabled = true; });
   try {
@@ -257,6 +259,13 @@ async function startQrLogin(target) {
     try {
       const st = await api("/api/login/status", { headers: loginHeaders() });
       $("qr-status").textContent = st.message || st.status;
+      if (st.status === "need_code") {
+        $("qr-code-row").classList.remove("hidden");
+        $("qr-img").classList.add("hidden");
+        $("qr-loading").classList.add("hidden");
+      } else {
+        $("qr-code-row").classList.add("hidden");
+      }
       if (st.qrcode && st.status === "waiting_scan") {
         // 二维码会变：过期自动刷新、触发安全验证换新码时都要跟着换图
         if ($("qr-img").getAttribute("src") !== st.qrcode) $("qr-img").src = st.qrcode;
@@ -266,6 +275,7 @@ async function startQrLogin(target) {
       if (["success", "expired", "failed", "cancelled"].includes(st.status)) {
         clearInterval(qrPollTimer);
         qrPollTimer = null;
+        $("qr-code-row").classList.add("hidden");
         document.querySelectorAll("#topbar-login-btn,#acc-empty-btn").forEach((b) => { b.disabled = false; });
         if (st.status === "success") {
           $("qr-status").textContent = "✅ " + (st.message || "登录成功！");
@@ -557,6 +567,20 @@ $("qr-cancel-btn").onclick = async () => {
   try { await api("/api/login/cancel", { method: "POST", body: "{}", headers: loginHeaders() }); } catch (e) { /* ignore */ }
 };
 $("qr-close-btn").onclick = () => $("qr-cancel-btn").click();
+
+async function submitLoginCode() {
+  const code = ($("qr-code-input").value || "").trim();
+  if (!code) return;
+  try {
+    const r = await api("/api/login/code", { method: "POST", body: JSON.stringify({ code }), headers: loginHeaders() });
+    $("qr-status").textContent = r.ok ? "正在校验验证码…" : "❌ " + (r.message || "提交失败");
+    if (r.ok) $("qr-code-input").value = "";
+  } catch (e) {
+    $("qr-status").textContent = "❌ " + e.message;
+  }
+}
+$("qr-code-btn").onclick = submitLoginCode;
+$("qr-code-input").addEventListener("keydown", (e) => { if (e.key === "Enter") submitLoginCode(); });
 
 $("sync-btn").onclick = async () => {
   const r = await api("/api/friends/sync", { method: "POST", body: "{}" });

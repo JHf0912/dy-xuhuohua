@@ -407,6 +407,9 @@ tbody tr:hover{background:var(--panel-soft)}
 .qr-img{width:188px;height:188px;border-radius:8px;display:block;background:#fff}
 .qr-placeholder{font-size:12.5px;color:var(--muted);padding:64px 0}
 .qr-status{font-size:12.5px;line-height:1.7;margin:12px 0 10px;word-break:break-all}
+.qr-code-row{display:flex;gap:8px;margin:0 0 8px}
+.qr-code-row input{flex:1;min-width:0;border:1px solid var(--border);border-radius:10px;padding:9px 12px;font-size:15px;font-family:var(--font-m);letter-spacing:3px;text-align:center;background:#fff;color:var(--text)}
+.qr-code-row input:focus{outline:none;border-color:var(--cyan);box-shadow:0 0 0 3px rgba(124,200,195,.2)}
 @media (max-width:960px){.qr-float{right:10px;top:76px;width:min(300px,calc(100vw - 20px))}}
 
 /* ---------- 日志 ---------- */

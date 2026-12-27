@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>火花管家 dy-xuhuohua</title>
-<link rel="stylesheet" href="/static/app.css?v=20261228r">
+<link rel="stylesheet" href="/static/app.css?v=20261228s">
 </head>
 <body>
 
@@ -128,9 +128,13 @@
             <div id="qr-loading" class="qr-placeholder">二维码生成中…</div>
           </div>
           <p id="qr-status" class="muted qr-status">正在打开抖音登录页…</p>
+          <div id="qr-code-row" class="qr-code-row hidden">
+            <input id="qr-code-input" inputmode="numeric" autocomplete="one-time-code" maxlength="6" aria-label="短信验证码">
+            <button id="qr-code-btn" class="btn primary sm">提交验证码</button>
+          </div>
           <button id="qr-cancel-btn" class="btn sm ghost">取消</button>
           <p class="muted" style="font-size:11.5px;line-height:1.7;margin-top:10px">
-            打开抖音 App → 右上角「扫一扫」<br>若提示刷脸验证，按手机提示完成即可
+            打开抖音 App → 右上角「扫一扫」<br>若要求安全验证，会在这里让你输入短信验证码
           </p>
         </div>
       </div>
@@ -210,6 +214,6 @@
   </main>
 </div>
 
-<script src="/static/app.js?v=20261228r"></script>
+<script src="/static/app.js?v=20261228s"></script>
 </body>
 </html>

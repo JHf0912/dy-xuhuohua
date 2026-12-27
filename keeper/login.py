@@ -31,6 +31,7 @@ PROFILE_URL = "https://www.douyin.com/user/self"
 NEW_ACCOUNT_SLOT = "_login"  # 新增账号时的临时登录槽，登录成功后再迁移到正式账号目录
 SESSION_TIMEOUT = 300
 QR_REFRESH_LIMIT = 5
+_ACTIVE_STATES = ("queuing", "starting", "waiting_scan", "need_code", "waiting_verify")
 
 _LOGIN_COOKIE_NAMES = {"sessionid", "sessionid_ss", "sid_tt", "sid_guard", "uid_tt"}
 _QR_SELECTORS = [
@@ -77,6 +78,46 @@ _FACE_QR_JS = """
         }
     }
     return null;
+}
+"""
+
+# 抖音二次安全验证弹层（2046）。命中任一可见节点即视为正在验证。
+_SECOND_VERIFY_JS = """
+() => {
+    const vis = (e) => {
+        if (!e) return false;
+        const r = e.getBoundingClientRect();
+        const s = getComputedStyle(e);
+        return r.width > 0 && r.height > 0 && s.visibility !== "hidden" && s.display !== "none";
+    };
+    const sels = [
+        "#uc-second-verify",
+        ".second-verify-mask",
+        "[class*='second_verify_mask']",
+        "[class*='face_auth_mask']",
+        ".vc-second-valid-container",
+        ".vc-second-valid-mask",
+    ];
+    for (const sel of sels) {
+        for (const el of document.querySelectorAll(sel)) if (vis(el)) return true;
+    }
+    return false;
+}
+"""
+
+# 已扫码、等待手机确认（抖音页面有专门的“已扫码”头像/文案）
+_SCANNED_JS = """
+() => {
+    const vis = (e) => {
+        if (!e) return false;
+        const r = e.getBoundingClientRect();
+        return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== "hidden";
+    };
+    const a = document.getElementById("douyin_login_comp_scan_code_avatar");
+    const d = document.getElementById("douyin_login_comp_scan_code_avatar_desc_id");
+    if ((a && vis(a)) || (d && vis(d))) return true;
+    const t = document.body ? document.body.innerText : "";
+    return /扫码成功|请在手机|手机上确认|上进行确认|确认登录|正在登录/.test(t);
 }
 """
 
@@ -146,7 +187,7 @@ def start(account_id: str) -> dict:
     """幂等启动：同账号已有活跃会话则直接返回其状态。"""
     with _guard:
         old = _sessions.get(account_id)
-        if old and old["status"] in ("queuing", "starting", "waiting_scan"):
+        if old and old["status"] in _ACTIVE_STATES:
             return {"ok": True, "resumed": True, **_public(old)}
         flag = threading.Event()
         _stop_flags[account_id] = flag
@@ -181,16 +222,42 @@ def cancel(account_id: str) -> dict:
         time.sleep(0.1)
         with _guard:
             cur = _sessions.get(account_id)
-            if not cur or cur["status"] not in ("queuing", "starting", "waiting_scan"):
+            if not cur or cur["status"] not in _ACTIVE_STATES:
                 break
     else:
         with _guard:
             cur = _sessions.get(account_id)
-            if cur and cur["status"] == "waiting_scan":
+            if cur and cur["status"] in _ACTIVE_STATES:
                 cur["status"] = "cancelled"
                 cur["message"] = "已取消"
     logger.info("[%s] 扫码会话已取消", account_id)
     return {"ok": True, "message": "已取消"}
+
+
+def submit_code(account_id: str, code: str) -> dict:
+    """把用户输入的短信验证码交给登录线程去填。"""
+    code = "".join(ch for ch in str(code or "") if ch.isdigit())
+    if len(code) < 4:
+        return {"ok": False, "message": "验证码格式不对"}
+    with _guard:
+        st = _sessions.get(account_id)
+        if not st or st.get("status") != "need_code":
+            return {"ok": False, "message": "当前没有等待输入验证码的登录"}
+        st["pending_code"] = code
+        st["message"] = "正在校验验证码…"
+    logger.info("[%s] 收到用户输入的验证码", account_id)
+    return {"ok": True}
+
+
+def _take_code(aid: str) -> str:
+    with _guard:
+        st = _sessions.get(aid)
+        if not st:
+            return ""
+        code = st.get("pending_code") or ""
+        if code:
+            st["pending_code"] = ""
+        return code
 
 
 def _hard_expire(aid: str) -> None:
@@ -199,7 +266,7 @@ def _hard_expire(aid: str) -> None:
         flag.set()
     with _guard:
         st = _sessions.get(aid)
-        if st and st["status"] in ("queuing", "starting", "waiting_scan"):
+        if st and st["status"] in _ACTIVE_STATES:
             st.update(status="expired", message="扫码会话超时，请重新发起扫码", qrcode="")
             logger.warning("[%s] 扫码会话触发硬超时保护", aid)
 
@@ -311,7 +378,8 @@ def _session_worker(aid: str, stop_flag: threading.Event) -> None:
 
         deadline = time.time() + SESSION_TIMEOUT
         refresh_count = 0
-        face_clicked = False
+        verify_seen = False
+        scanned_notified = False
         polls = 0
         while time.time() < deadline:
             if _is_stopped(aid):
@@ -347,6 +415,40 @@ def _session_worker(aid: str, stop_flag: threading.Event) -> None:
                 names = ",".join(sorted({c.get("name", "") for c in cookies if c.get("name")}))
                 logger.info("[%s] 等待扫码确认中，当前 Cookie：%s", aid, names or "无")
 
+            # 1) 二次安全验证（抖音风控 2046）：自动走短信验证，网页里输入验证码，不用重新扫码
+            if _has_second_verify(page):
+                if not verify_seen:
+                    verify_seen = True
+                    logger.info("[%s] 检测到二次安全验证页面", aid)
+                    _click_text(page, ["接收短信验证码", "短信验证", "验证码验证", "使用短信验证", "使用手机验证码"])
+                    page.wait_for_timeout(1200)
+                    has_input = _has_code_input(page)
+                    sent = _click_text(page, ["获取验证码", "发送验证码", "获取短信验证码", "重新获取"])
+                    if sent or has_input:
+                        prefix = "验证码已发送到绑定手机，" if sent else ""
+                        _set(aid, status="need_code", message=f"抖音要求安全验证：{prefix}请输入手机收到的 6 位验证码")
+                        logger.info("[%s] 二次验证：已尝试发送短信验证码=%s，有验证码输入框=%s", aid, sent, has_input)
+                    else:
+                        _set(
+                            aid,
+                            status="waiting_verify",
+                            message="抖音要求安全验证：请在手机上按提示完成验证（通过后会自动登录，不需要重新扫码）",
+                        )
+                        logger.info("[%s] 二次验证：未找到短信入口，等待手机端完成", aid)
+                code = _take_code(aid)
+                if code:
+                    ok = _fill_code(page, code)
+                    _set(aid, message="验证码已提交，正在登录…" if ok else "验证码没填进去，请重新输入")
+                    logger.info("[%s] 提交验证码：%s", aid, "ok" if ok else "fail")
+                page.wait_for_timeout(1500)
+                continue
+
+            # 2) 已扫码、等待手机确认
+            if not scanned_notified and _is_scanned(page):
+                scanned_notified = True
+                _set(aid, message="已扫码，请在手机上确认登录")
+                logger.info("[%s] 已扫码，等待手机确认", aid)
+
             if _qr_expired(page):
                 refresh_count += 1
                 if refresh_count > QR_REFRESH_LIMIT:
@@ -357,19 +459,6 @@ def _session_worker(aid: str, stop_flag: threading.Event) -> None:
                 qr_data = _wait_and_extract_qrcode(page, timeout_ms=30000)
                 if qr_data:
                     _set(aid, qrcode=qr_data, message=f"二维码已自动刷新（第 {refresh_count} 次），请重新扫码")
-
-            # 二次刷脸风控：点「手机刷脸验证」，持续提取新二维码
-            if not face_clicked:
-                if _js_click_first(page, ["手机刷脸验证", "刷脸验证"]):
-                    face_clicked = True
-                    _set(aid, message="触发安全验证：请用抖音 App 扫描新二维码并按提示完成验证")
-                    logger.info("[%s] 触发二次安全验证", aid)
-                    page.wait_for_timeout(3000)
-            else:
-                _js_click_first(page, ["已完成", "验证成功"])
-                qr_face = _extract_face_qr(page)
-                if qr_face:
-                    _set(aid, qrcode=qr_face)
 
             page.wait_for_timeout(1500)
 
@@ -416,6 +505,101 @@ def _js_click_first(page, texts: list[str]) -> bool:
         except Exception:
             continue
     return False
+
+
+def _iter_pages(page):
+    """页面本身 + 所有子 iframe（二次验证组件可能在 iframe 里）。"""
+    yield page
+    try:
+        for frame in page.frames:
+            if frame != page.main_frame:
+                yield frame
+    except Exception:
+        return
+
+
+def _click_text(page, texts: list[str], exact: bool = False) -> bool:
+    """在所有页面/iframe 里找可见文字并点击。"""
+    for ctx in _iter_pages(page):
+        for t in texts:
+            try:
+                loc = ctx.get_by_text(t, exact=exact)
+                for i in range(min(loc.count(), 3)):
+                    el = loc.nth(i)
+                    if el.is_visible():
+                        el.click(timeout=2500)
+                        return True
+            except Exception:
+                continue
+    return False
+
+
+_CODE_INPUT_SELECTORS = [
+    'input[type="tel"]',
+    'input[inputmode="numeric"]',
+    'input[autocomplete="one-time-code"]',
+    'input[maxlength="6"]',
+    'input[maxlength="5"]',
+    'input[maxlength="4"]',
+    'input[name*="code"]',
+]
+
+
+def _has_code_input(page) -> bool:
+    for ctx in _iter_pages(page):
+        for sel in _CODE_INPUT_SELECTORS:
+            try:
+                loc = ctx.locator(sel)
+                for i in range(min(loc.count(), 4)):
+                    if loc.nth(i).is_visible():
+                        return True
+            except Exception:
+                continue
+    return False
+
+
+def _fill_code(page, code: str) -> bool:
+    """把验证码填进二次验证页面的输入框并提交。"""
+    for ctx in _iter_pages(page):
+        for sel in _CODE_INPUT_SELECTORS:
+            try:
+                loc = ctx.locator(sel)
+                for i in range(min(loc.count(), 4)):
+                    el = loc.nth(i)
+                    if not el.is_visible():
+                        continue
+                    el.fill(str(code), timeout=3000)
+                    for t in ["验证", "确认", "确定", "登录", "提交", "下一步"]:
+                        try:
+                            btn = ctx.get_by_text(t, exact=True)
+                            for j in range(min(btn.count(), 3)):
+                                if btn.nth(j).is_visible():
+                                    btn.nth(j).click(timeout=2000)
+                                    return True
+                        except Exception:
+                            pass
+                    try:
+                        el.press("Enter")
+                        return True
+                    except Exception:
+                        pass
+            except Exception:
+                continue
+    return False
+
+
+def _has_second_verify(page) -> bool:
+    try:
+        return bool(page.evaluate(_SECOND_VERIFY_JS))
+    except Exception:
+        return False
+
+
+def _is_scanned(page) -> bool:
+    try:
+        return bool(page.evaluate(_SCANNED_JS))
+    except Exception:
+        return False
 
 
 def _extract_face_qr(page) -> str | None:
@@ -488,16 +672,26 @@ def _wait_and_extract_qrcode(page, timeout_ms: int = 45000) -> str | None:
 
 
 def _qr_expired(page) -> bool:
-    for text in _QR_EXPIRED_TEXTS:
-        try:
-            loc = page.get_by_text(text, exact=False)
-            if loc.count():
-                for i in range(min(loc.count(), 3)):
-                    if loc.nth(i).is_visible():
-                        return True
-        except Exception:
-            continue
-    return False
+    # 优先看抖音自己的「二维码已过期」节点，避免把页面上的普通“刷新”误判成过期
+    try:
+        hit = page.evaluate(
+            """
+            () => {
+                const vis = (e) => {
+                    if (!e) return false;
+                    const r = e.getBoundingClientRect();
+                    return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== "hidden";
+                };
+                const el = document.getElementById("douyin_login_comp_scan_code_qrcode_expired");
+                if (el && vis(el)) return true;
+                const t = document.body ? document.body.innerText : "";
+                return /二维码已过期|二维码已失效/.test(t);
+            }
+            """
+        )
+        return bool(hit)
+    except Exception:
+        return False
 
 
 def _click_qr_refresh(page) -> None:
