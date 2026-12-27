@@ -114,6 +114,11 @@ async function loadStatus() {
     <div class="stat"><div class="v">${s.running.active ? "运行中" : "空闲"}</div><div class="l">任务状态</div></div>
     <div class="stat"><div class="v">${s.version}</div><div class="l">dy-xuhuohua 版本</div></div>`;
 
+  const noAcc = !(s.accounts || []).length;
+  $("overview-empty").classList.toggle("hidden", !noAcc);
+  $("overview-schedule-panel").classList.toggle("hidden", noAcc);
+  $("overview-spark-panel").classList.toggle("hidden", noAcc);
+
   const tb = $("schedule-table").querySelector("tbody");
   tb.innerHTML = s.schedule.map((x) => `
     <tr>
@@ -544,6 +549,7 @@ $("acc-enable-sel").onclick = () => batchToggle(true);
 $("acc-disable-sel").onclick = () => batchToggle(false);
 
 $("topbar-login-btn").onclick = () => startQrLogin(null);
+$("overview-goto-accounts").onclick = () => switchView("accounts");
 $("acc-empty-btn").onclick = () => startQrLogin(null);
 $("qr-cancel-btn").onclick = async () => {
   if (qrPollTimer) { clearInterval(qrPollTimer); qrPollTimer = null; }

@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>火花管家 dy-xuhuohua</title>
-<link rel="stylesheet" href="/static/app.css?v=20261228p">
+<link rel="stylesheet" href="/static/app.css?v=20261228q">
 </head>
 <body>
 
@@ -70,7 +70,13 @@
 
     <section id="view-overview" class="view">
       <div class="cards" id="stat-cards"></div>
-      <div class="panel">
+      <div id="overview-empty" class="panel overview-empty hidden">
+        <div class="big">📱</div>
+        <h4>还没有登录抖音号</h4>
+        <p>去「👥 账号」页点「＋ 扫码登录」，用抖音 App 扫一下二维码，<br>登录成功后这个号就会出现在这里。</p>
+        <button id="overview-goto-accounts" class="btn primary">去「账号」页扫码登录 →</button>
+      </div>
+      <div class="panel" id="overview-schedule-panel">
         <h3>⏰ 定时任务</h3>
         <p class="muted" style="font-size:12.5px;margin:-6px 0 12px;line-height:1.8">
           状态显示「停用 / 未排程」＝ 这个账号的定时开关是关的。去「👥 账号」页点「启用定时」，就会按设定的时间自动排程。
@@ -80,7 +86,7 @@
           <tbody></tbody>
         </table>
       </div>
-      <div class="panel">
+      <div class="panel" id="overview-spark-panel">
         <h3>🔥 火花概览</h3>
         <div class="spark-stats" id="spark-stats"></div>
         <div class="spark-top" id="spark-top"></div>
@@ -204,6 +210,6 @@
   </main>
 </div>
 
-<script src="/static/app.js?v=20261228p"></script>
+<script src="/static/app.js?v=20261228q"></script>
 </body>
 </html>

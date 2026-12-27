@@ -208,6 +208,10 @@ textarea{
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 
 /* 概览：火花概览 */
+.overview-empty{padding:46px 18px;text-align:center;color:var(--muted)}
+.overview-empty .big{font-size:40px;margin-bottom:10px;opacity:.55}
+.overview-empty h4{font-size:16px;color:var(--text);font-weight:700;margin-bottom:8px}
+.overview-empty p{font-size:13px;line-height:1.8;margin-bottom:16px}
 .spark-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:10px;margin-bottom:14px}
 .spark-stat{background:var(--panel-soft);border-radius:14px;padding:11px 14px}
 .spark-stat b{display:block;font-size:20px;font-family:var(--font-m);letter-spacing:-.01em}
