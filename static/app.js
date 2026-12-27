@@ -258,11 +258,10 @@ async function startQrLogin(target) {
       const st = await api("/api/login/status", { headers: loginHeaders() });
       $("qr-status").textContent = st.message || st.status;
       if (st.qrcode && st.status === "waiting_scan") {
-        if (!$("qr-img").getAttribute("src")) {
-          $("qr-img").src = st.qrcode;
-          $("qr-img").classList.remove("hidden");
-          $("qr-loading").classList.add("hidden");
-        }
+        // 二维码会变：过期自动刷新、触发安全验证换新码时都要跟着换图
+        if ($("qr-img").getAttribute("src") !== st.qrcode) $("qr-img").src = st.qrcode;
+        $("qr-img").classList.remove("hidden");
+        $("qr-loading").classList.add("hidden");
       }
       if (["success", "expired", "failed", "cancelled"].includes(st.status)) {
         clearInterval(qrPollTimer);
