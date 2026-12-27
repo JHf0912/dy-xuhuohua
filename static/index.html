@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>火花管家 dy-xuhuohua</title>
-<link rel="stylesheet" href="/static/app.css?v=20261228l">
+<link rel="stylesheet" href="/static/app.css?v=20261228m">
 </head>
 <body>
 
@@ -138,7 +138,7 @@
         <label class="schedule-only">定时时间
           <input id="cfg-time" type="time">
         </label>
-        <label>发送方式
+        <label class="sendmode-field">发送方式
           <select id="cfg-send-mode">
             <option value="text">文字</option>
             <option value="emoji">续火花表情</option>
@@ -153,7 +153,7 @@
         <label class="schedule-only">发送间隔上限（分钟）
           <input id="cfg-gap-max" type="number" min="1" max="60">
         </label>
-        <label class="now-only" title="一键发送时每两个人之间的等待秒数；保留两位小数，0 表示不等待">一键发送间隔（秒/人）
+        <label class="now-only gap-field" title="一键发送时每两个人之间的等待秒数；保留两位小数，0 表示不等待">一键发送间隔（秒/人）
           <input id="quick-gap" class="quick-gap" type="number" min="0" max="60" step="0.01" value="3.00">
         </label>
         <label class="schedule-only" style="grid-column:1/-1">发送文案（每行一条，随机挑一条发；发送方式选「续火花表情」时可留空）
@@ -197,6 +197,6 @@
   </main>
 </div>
 
-<script src="/static/app.js?v=20261228l"></script>
+<script src="/static/app.js?v=20261228m"></script>
 </body>
 </html>
